@@ -113,9 +113,10 @@ class TestContainerSpec(unittest.TestCase):
             self.dockerfile_content,
             r"COPY\s+rules\s+\/home\/worker\/\.gemini\/config\/plugins\/agystack\/rules",
         )
-        self.assertRegex(
+        self.assertNotIn(
+            "COPY agents",
             self.dockerfile_content,
-            r"COPY\s+agents\s+\/home\/worker\/\.gemini\/config\/plugins\/agystack\/agents",
+            "Dockerfile must not copy custom agents directory",
         )
 
     def test_cargo_deny_not_in_dockerfile(self):

@@ -156,14 +156,15 @@ class TestPostToolLintHook(unittest.TestCase):
             self.assertEqual(temp_json.read_text(encoding="utf-8"), raw)
 
     def test_argument_aliases(self):
-        aliases = ["TargetFile", "target_file", "AbsolutePath", "FilePath", "path"]
+        aliases = ["Path", "TargetFile", "target_file", "AbsolutePath", "FilePath", "path"]
         with tempfile.TemporaryDirectory(dir=REPO_ROOT) as tmp_dir:
             for idx, alias in enumerate(aliases):
                 temp_py = Path(tmp_dir) / f"sample_{idx}.py"
                 temp_py.write_text("a=10;b=20\n", encoding="utf-8")
+                tool_name = "write_file" if alias == "Path" else "write_to_file"
                 payload = {
                     "toolCall": {
-                        "name": "write_to_file",
+                        "name": tool_name,
                         "args": {
                             alias: str(temp_py),
                         },
@@ -174,6 +175,24 @@ class TestPostToolLintHook(unittest.TestCase):
                 if not shutil.which("ruff"):
                     self.skipTest("ruff not installed")
                 self.assertIn("a = 10", temp_py.read_text(encoding="utf-8"))
+
+    def test_edit_file_never_formats(self):
+        with tempfile.TemporaryDirectory(dir=REPO_ROOT) as tmp_dir:
+            temp_py = Path(tmp_dir) / "sample_edit.py"
+            temp_py.write_text("x=1;y=2\n", encoding="utf-8")
+
+            payload = {
+                "toolCall": {
+                    "name": "edit_file",
+                    "args": {
+                        "Path": str(temp_py),
+                    },
+                }
+            }
+            result = run_hook(json.dumps(payload))
+            self.assertEqual(result.returncode, 0)
+            self.assertEqual(json.loads(result.stdout.strip()), {})
+            self.assertEqual(temp_py.read_text(encoding="utf-8"), "x=1;y=2\n")
 
 
 class TestPreToolSafetyHook(unittest.TestCase):
@@ -417,17 +436,17 @@ class TestPreToolDelegationHook(unittest.TestCase):
 
     def test_markdown_files_allowed(self):
         large_markdown = "# Markdown Title\n" + "\n".join(
-            f"- Item {i}" for i in range(60)
+            f"- Item {i}" for i in range(220)
         )
         for ext in [".md", ".markdown"]:
-            for tool in ["write_to_file", "replace_file_content"]:
+            for tool in ["write_file", "edit_file", "write_to_file", "replace_file_content"]:
                 with self.subTest(ext=ext, tool=tool):
                     payload = {
                         "toolCall": {
                             "name": tool,
                             "args": {
-                                "TargetFile": f"docs/spec{ext}",
-                                "CodeContent": large_markdown,
+                                "Path": f"docs/spec{ext}",
+                                "Content": large_markdown,
                             },
                         }
                     }
@@ -436,7 +455,7 @@ class TestPreToolDelegationHook(unittest.TestCase):
                     self.assertEqual(json.loads(result.stdout.strip()), {})
 
     def test_scratch_and_slices_files_allowed(self):
-        large_code = "\n".join(f"x_{i} = {i}" for i in range(60))
+        large_code = "\n".join(f"x_{i} = {i}" for i in range(220))
         scratch_paths = [
             "scratch/test_script.py",
             ".slices/slice_1.py",
@@ -458,7 +477,7 @@ class TestPreToolDelegationHook(unittest.TestCase):
                 self.assertEqual(json.loads(result.stdout.strip()), {})
 
     def test_scratch_path_isolation_no_false_positive(self):
-        large_code = "\n".join(f"x_{i} = {i}" for i in range(60))
+        large_code = "\n".join(f"x_{i} = {i}" for i in range(220))
         payload = {
             "toolCall": {
                 "name": "write_to_file",
@@ -474,7 +493,7 @@ class TestPreToolDelegationHook(unittest.TestCase):
         self.assertEqual(parsed.get("decision"), "force_ask")
 
     def test_permitted_special_files(self):
-        large_content = "\n".join(f"line_{i}" for i in range(60))
+        large_content = "\n".join(f"line_{i}" for i in range(220))
         special_files = [".gitignore", "score.json", "results.tsv"]
         for f in special_files:
             with self.subTest(file=f):
@@ -495,7 +514,7 @@ class TestPreToolDelegationHook(unittest.TestCase):
         with tempfile.TemporaryDirectory(dir=REPO_ROOT) as tmp_dir:
             existing_file = Path(tmp_dir) / "target_mod.py"
             existing_file.write_text("orig\n", encoding="utf-8")
-            large_target_content = "\n".join(f"line_{i} = {i}" for i in range(60))
+            large_target_content = "\n".join(f"line_{i} = {i}" for i in range(220))
             payload = {
                 "toolCall": {
                     "name": "replace_file_content",
@@ -511,12 +530,78 @@ class TestPreToolDelegationHook(unittest.TestCase):
             parsed = json.loads(result.stdout.strip())
             self.assertEqual(parsed.get("decision"), "force_ask")
 
+    def test_write_file_and_edit_file_native_schema(self):
+        large_code = "\n".join(f"line_{i} = {i}" for i in range(220))
+        small_code = "\n".join(f"line_{i} = {i}" for i in range(150))
+        with tempfile.TemporaryDirectory(dir=REPO_ROOT) as tmp_dir:
+            target_py = Path(tmp_dir) / "native_tools.py"
+
+            ok_write = run_delegation_hook(
+                json.dumps(
+                    {
+                        "toolCall": {
+                            "name": "write_file",
+                            "args": {"Path": str(target_py), "Content": small_code},
+                        }
+                    }
+                )
+            )
+            self.assertEqual(json.loads(ok_write.stdout.strip()), {})
+
+            ask_write = run_delegation_hook(
+                json.dumps(
+                    {
+                        "toolCall": {
+                            "name": "write_file",
+                            "args": {"Path": str(target_py), "Content": large_code},
+                        }
+                    }
+                )
+            )
+            self.assertEqual(json.loads(ask_write.stdout.strip()).get("decision"), "force_ask")
+
+            ask_edit_delete = run_delegation_hook(
+                json.dumps(
+                    {
+                        "toolCall": {
+                            "name": "edit_file",
+                            "args": {
+                                "Path": str(target_py),
+                                "Target": large_code,
+                                "Replacement": "",
+                            },
+                        }
+                    }
+                )
+            )
+            self.assertEqual(
+                json.loads(ask_edit_delete.stdout.strip()).get("decision"), "force_ask"
+            )
+
+            ask_edit_replace = run_delegation_hook(
+                json.dumps(
+                    {
+                        "toolCall": {
+                            "name": "edit_file",
+                            "args": {
+                                "Path": str(target_py),
+                                "Target": "x = 1",
+                                "Replacement": large_code,
+                            },
+                        }
+                    }
+                )
+            )
+            self.assertEqual(
+                json.loads(ask_edit_replace.stdout.strip()).get("decision"), "force_ask"
+            )
+
     def test_trivial_edits_allowed(self):
         with tempfile.TemporaryDirectory(dir=REPO_ROOT) as tmp_dir:
             existing_file = Path(tmp_dir) / "mod.py"
             existing_file.write_text("a = 1\nb = 2\nc = 3\n", encoding="utf-8")
 
-            for lines_count in [1, 2, 3, 25, 50]:
+            for lines_count in [1, 25, 50, 150, 200]:
                 content = "\n".join(f"val_{i} = {i}" for i in range(lines_count))
                 with self.subTest(lines_count=lines_count):
                     payload = {
@@ -532,8 +617,42 @@ class TestPreToolDelegationHook(unittest.TestCase):
                     self.assertEqual(result.returncode, 0)
                     self.assertEqual(json.loads(result.stdout.strip()), {})
 
+    def test_orchestrator_model_bypass(self):
+        large_code = "\n".join(f"def func_{i}(): pass" for i in range(220))
+        with tempfile.TemporaryDirectory(dir=REPO_ROOT) as tmp_dir:
+            target_py = Path(tmp_dir) / "orchestrated.py"
+            for model_name in [
+                "Orchestrator (Carbon)",
+                "gemini-pro-orchestrator",
+                "gemini-pro-orchestrator-g1-pro",
+            ]:
+                with self.subTest(model_name=model_name):
+                    payload = {
+                        "modelName": model_name,
+                        "toolCall": {
+                            "name": "write_file",
+                            "args": {"Path": str(target_py), "Content": large_code},
+                        },
+                    }
+                    result = run_delegation_hook(json.dumps(payload))
+                    self.assertEqual(result.returncode, 0)
+                    self.assertEqual(json.loads(result.stdout.strip()), {})
+
+            non_orch = run_delegation_hook(
+                json.dumps(
+                    {
+                        "modelName": "Gemini 4 Carbon",
+                        "toolCall": {
+                            "name": "write_file",
+                            "args": {"Path": str(target_py), "Content": large_code},
+                        },
+                    }
+                )
+            )
+            self.assertEqual(json.loads(non_orch.stdout.strip()).get("decision"), "force_ask")
+
     def test_nontrivial_code_edits_interactive_force_ask(self):
-        large_code = "\n".join(f"def func_{i}(): pass" for i in range(60))
+        large_code = "\n".join(f"def func_{i}(): pass" for i in range(220))
         with tempfile.TemporaryDirectory(dir=REPO_ROOT) as tmp_dir:
             existing_file = Path(tmp_dir) / "existing.py"
             existing_file.write_text("def base(): pass\n", encoding="utf-8")
@@ -552,9 +671,12 @@ class TestPreToolDelegationHook(unittest.TestCase):
             self.assertEqual(res_new.returncode, 0)
             parsed_new = json.loads(res_new.stdout.strip())
             self.assertEqual(parsed_new.get("decision"), "force_ask")
-            self.assertIn(
-                "Coordinator Code Delegation Invariant", parsed_new.get("reason", "")
-            )
+            reason_new = parsed_new.get("reason", "")
+            self.assertIn("Coordinator Code Delegation Invariant", reason_new)
+            self.assertIn("(>200 lines)", reason_new)
+            self.assertIn('TypeName: "self"', reason_new)
+            self.assertIn("worker.md", reason_new)
+            self.assertNotIn("poteto-agent", reason_new)
 
             payload_replace = {
                 "toolCall": {
@@ -574,7 +696,7 @@ class TestPreToolDelegationHook(unittest.TestCase):
             )
 
     def test_nontrivial_code_edits_headless_reject(self):
-        large_code = "\n".join(f"var_{i} = {i}" for i in range(60))
+        large_code = "\n".join(f"var_{i} = {i}" for i in range(220))
         headless_envs = [
             {"NON_INTERACTIVE": "1"},
             {"CI": "1"},
@@ -597,10 +719,12 @@ class TestPreToolDelegationHook(unittest.TestCase):
                     self.assertEqual(result.returncode, 0)
                     parsed = json.loads(result.stdout.strip())
                     self.assertEqual(parsed.get("decision"), "reject")
-                    self.assertIn(
-                        "Coordinator Code Delegation Invariant",
-                        parsed.get("reason", ""),
-                    )
+                    reason = parsed.get("reason", "")
+                    self.assertIn("Coordinator Code Delegation Invariant", reason)
+                    self.assertIn("(>200 lines)", reason)
+                    self.assertIn('TypeName: "self"', reason)
+                    self.assertIn("worker.md", reason)
+                    self.assertNotIn("poteto-agent", reason)
 
     def test_forty_five_line_helper_replacement_allowed(self):
         with tempfile.TemporaryDirectory(dir=REPO_ROOT) as tmp_dir:
@@ -621,7 +745,7 @@ class TestPreToolDelegationHook(unittest.TestCase):
             self.assertEqual(json.loads(result.stdout.strip()), {})
 
     def test_small_new_source_file_allowed(self):
-        small_code = "\n".join(f"var_{i} = {i}" for i in range(30))
+        small_code = "\n".join(f"var_{i} = {i}" for i in range(150))
         with tempfile.TemporaryDirectory(dir=REPO_ROOT) as tmp_dir:
             target_py = Path(tmp_dir) / "new_small_file.py"
             payload = {
@@ -638,7 +762,7 @@ class TestPreToolDelegationHook(unittest.TestCase):
             self.assertEqual(json.loads(result.stdout.strip()), {})
 
     def test_large_new_source_file_delegation_required(self):
-        large_code = "\n".join(f"var_{i} = {i}" for i in range(60))
+        large_code = "\n".join(f"var_{i} = {i}" for i in range(220))
         with tempfile.TemporaryDirectory(dir=REPO_ROOT) as tmp_dir:
             target_py = Path(tmp_dir) / "new_large_file.py"
             payload = {
@@ -659,7 +783,7 @@ class TestPreToolDelegationHook(unittest.TestCase):
             )
 
     def test_user_override_transcript_bypass(self):
-        large_code = "\n".join(f"var_{i} = {i}" for i in range(60))
+        large_code = "\n".join(f"var_{i} = {i}" for i in range(220))
         override_phrases = [
             "Please do this directly without creating a subagent.",
             "no subagents for this task",
@@ -698,7 +822,7 @@ class TestPreToolDelegationHook(unittest.TestCase):
                     self.assertEqual(json.loads(result.stdout.strip()), {})
 
     def test_user_override_env_bypass(self):
-        large_code = "\n".join(f"var_{i} = {i}" for i in range(60))
+        large_code = "\n".join(f"var_{i} = {i}" for i in range(220))
         override_envs = [
             {"USER_OVERRIDE": "1"},
             {"USER_OVERRIDE": "true"},
@@ -725,7 +849,7 @@ class TestPreToolDelegationHook(unittest.TestCase):
                     self.assertEqual(json.loads(result.stdout.strip()), {})
 
     def test_cloud_run_task_permits_writes(self):
-        large_code = "\n".join(f"var_{i} = {i}" for i in range(60))
+        large_code = "\n".join(f"var_{i} = {i}" for i in range(220))
         with tempfile.TemporaryDirectory(dir=REPO_ROOT) as tmp_dir:
             target_py = Path(tmp_dir) / "cloud_task_file.py"
             payload = {
@@ -744,7 +868,7 @@ class TestPreToolDelegationHook(unittest.TestCase):
             self.assertEqual(json.loads(result.stdout.strip()), {})
 
     def test_coordinator_prompt_does_not_bypass(self):
-        large_code = "\n".join(f"var_{i} = {i}" for i in range(60))
+        large_code = "\n".join(f"var_{i} = {i}" for i in range(220))
         with tempfile.TemporaryDirectory(dir=REPO_ROOT) as tmp_dir:
             target_py = Path(tmp_dir) / "feature_code.py"
             transcript_file = Path(tmp_dir) / "coordinator_transcript.jsonl"
@@ -770,7 +894,7 @@ class TestPreToolDelegationHook(unittest.TestCase):
             self.assertEqual(parsed.get("decision"), "force_ask")
 
     def test_subagent_env_bypass(self):
-        large_code = "\n".join(f"var_{i} = {i}" for i in range(60))
+        large_code = "\n".join(f"var_{i} = {i}" for i in range(220))
         subagent_envs = [
             {"SUBAGENT": "1"},
             {"IS_SUBAGENT": "1"},
@@ -794,32 +918,43 @@ class TestPreToolDelegationHook(unittest.TestCase):
                     self.assertEqual(json.loads(result.stdout.strip()), {})
 
     def test_subagent_transcript_bypass(self):
-        large_code = "\n".join(f"var_{i} = {i}" for i in range(60))
-        with tempfile.TemporaryDirectory(dir=REPO_ROOT) as tmp_dir:
-            target_py = Path(tmp_dir) / "subagent_file.py"
-            transcript_file = Path(tmp_dir) / "transcript.jsonl"
-            first_msg = {
-                "step_index": 0,
-                "content": "poteto-agent, surgical code implementation delegate.\nTask is to write code.",
-            }
-            transcript_file.write_text(json.dumps(first_msg) + "\n", encoding="utf-8")
+        large_code = "\n".join(f"var_{i} = {i}" for i in range(220))
+        kickoff_prompts = [
+            "Read /Users/dev/.gemini/config/plugins/agystack/skills/poteto-mode/worker.md before anything else.\nTask is to write code.",
+            "Read /Users/dev/.gemini/config/plugins/agystack/skills/no-comments/references/comment-sicko.md first.\nAudit diff.",
+            "Arena Cross-Judge: score candidates against rubric.",
+            "Adversarial Reviewer: challenge diff with proof.",
+            "poteto-agent, surgical code implementation delegate.\nTask is to write code.",
+        ]
+        for kickoff in kickoff_prompts:
+            with self.subTest(kickoff=kickoff[:40]):
+                with tempfile.TemporaryDirectory(dir=REPO_ROOT) as tmp_dir:
+                    target_py = Path(tmp_dir) / "subagent_file.py"
+                    transcript_file = Path(tmp_dir) / "transcript.jsonl"
+                    first_msg = {
+                        "step_index": 0,
+                        "content": kickoff,
+                    }
+                    transcript_file.write_text(
+                        json.dumps(first_msg) + "\n", encoding="utf-8"
+                    )
 
-            payload = {
-                "toolCall": {
-                    "name": "write_to_file",
-                    "args": {
-                        "TargetFile": str(target_py),
-                        "CodeContent": large_code,
-                    },
-                },
-                "transcriptPath": str(transcript_file),
-            }
-            result = run_delegation_hook(json.dumps(payload))
-            self.assertEqual(result.returncode, 0)
-            self.assertEqual(json.loads(result.stdout.strip()), {})
+                    payload = {
+                        "toolCall": {
+                            "name": "write_file",
+                            "args": {
+                                "Path": str(target_py),
+                                "Content": large_code,
+                            },
+                        },
+                        "transcriptPath": str(transcript_file),
+                    }
+                    result = run_delegation_hook(json.dumps(payload))
+                    self.assertEqual(result.returncode, 0)
+                    self.assertEqual(json.loads(result.stdout.strip()), {})
 
     def test_headless_bypass_when_subagents_disabled(self):
-        large_code = "\n".join(f"var_{i} = {i}" for i in range(60))
+        large_code = "\n".join(f"var_{i} = {i}" for i in range(220))
         bypass_envs = [
             {"NON_INTERACTIVE": "1", "HEADLESS_NO_SUBAGENTS": "1"},
             {"CI": "true", "ALLOW_SUBAGENTS": "0"},
@@ -861,12 +996,12 @@ class TestPreToolDelegationHook(unittest.TestCase):
         self.assertEqual(json.loads(result.stdout.strip()), {})
 
     def test_argument_aliases(self):
-        aliases = ["TargetFile", "target_file", "AbsolutePath", "FilePath", "path"]
+        aliases = ["Path", "TargetFile", "target_file", "AbsolutePath", "FilePath", "path"]
         for alias in aliases:
             with self.subTest(alias=alias):
                 payload = {
                     "toolCall": {
-                        "name": "write_to_file",
+                        "name": "write_file" if alias == "Path" else "write_to_file",
                         "args": {
                             alias: "scratch/test.py",
                             "CodeContent": "print('hello')",
@@ -878,7 +1013,7 @@ class TestPreToolDelegationHook(unittest.TestCase):
                 self.assertEqual(json.loads(result.stdout.strip()), {})
 
     def test_view_file_rules_does_not_trigger_user_override(self):
-        large_code = "\n".join(f"var_{i} = {i}" for i in range(60))
+        large_code = "\n".join(f"var_{i} = {i}" for i in range(220))
         with tempfile.TemporaryDirectory(dir=REPO_ROOT) as tmp_dir:
             target_py = Path(tmp_dir) / "auth_service.py"
             transcript_file = Path(tmp_dir) / "transcript.jsonl"
@@ -925,7 +1060,7 @@ class TestPreToolDelegationHook(unittest.TestCase):
             )
 
     def test_coordinator_reading_skill_does_not_become_subagent(self):
-        large_code = "\n".join(f"var_{i} = {i}" for i in range(60))
+        large_code = "\n".join(f"var_{i} = {i}" for i in range(220))
         with tempfile.TemporaryDirectory(dir=REPO_ROOT) as tmp_dir:
             target_py = Path(tmp_dir) / "auth_service.py"
             transcript_file = Path(tmp_dir) / "transcript.jsonl"
@@ -940,13 +1075,13 @@ class TestPreToolDelegationHook(unittest.TestCase):
                     "step_index": 1,
                     "type": "GENERIC",
                     "source": "MODEL",
-                    "content": "Tool output from view_file SKILL.md: poteto-agent subagent delegate protocol.",
+                    "content": "Tool output from read_file SKILL.md: Read <path>/worker.md before anything else.",
                 },
                 {
                     "step_index": 2,
                     "type": "GENERIC",
                     "source": "MODEL",
-                    "content": "Reviewing SKILL.md: adversarial reviewer subagent.",
+                    "content": "Reviewing worker.md, comment-sicko.md, and adversarial reviewer subagent rules.",
                 },
             ]
             transcript_file.write_text(
@@ -955,10 +1090,10 @@ class TestPreToolDelegationHook(unittest.TestCase):
 
             payload = {
                 "toolCall": {
-                    "name": "write_to_file",
+                    "name": "write_file",
                     "args": {
-                        "TargetFile": str(target_py),
-                        "CodeContent": large_code,
+                        "Path": str(target_py),
+                        "Content": large_code,
                     },
                 },
                 "transcriptPath": str(transcript_file),

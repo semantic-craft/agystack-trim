@@ -374,10 +374,6 @@ class TestBuildAndDeployWorkerStaging(unittest.TestCase):
         self.rules_dir.mkdir(parents=True, exist_ok=True)
         (self.rules_dir / "AGENTS.md").write_text("# Agent Rules\n", encoding="utf-8")
 
-        self.agents_dir = self.repo_root / "agents"
-        self.agents_dir.mkdir(parents=True, exist_ok=True)
-        (self.agents_dir / "poteto-agent.md").write_text("# Poteto Agent\n", encoding="utf-8")
-
     def tearDown(self):
         self.temp_dir.cleanup()
 
@@ -393,7 +389,7 @@ class TestBuildAndDeployWorkerStaging(unittest.TestCase):
 
                 observed_staged["staged_skills_exists"] = staged_skills.is_dir()
                 observed_staged["staged_rules_exists"] = staged_rules.is_dir()
-                observed_staged["staged_agents_exists"] = staged_agents.is_dir()
+                observed_staged["staged_agents_absent"] = not staged_agents.exists()
                 observed_staged["other_skill_copied"] = (staged_skills / "poteto-mode" / "SKILL.md").is_file()
                 observed_staged["recursion_prevented"] = not (staged_skills / "cloud-swarm" / "scripts").exists()
                 observed_staged["git_ignored"] = not (staged_skills / ".git").exists()
@@ -404,7 +400,6 @@ class TestBuildAndDeployWorkerStaging(unittest.TestCase):
                 observed_staged["dot_venv_ignored"] = not (staged_skills / ".venv").exists()
                 observed_staged["venv_ignored"] = not (staged_skills / "venv").exists()
                 observed_staged["rules_file_copied"] = (staged_rules / "AGENTS.md").is_file()
-                observed_staged["agents_file_copied"] = (staged_agents / "poteto-agent.md").is_file()
             return MagicMock(returncode=0, stdout="{}", stderr="")
 
         mock_run_cmd.side_effect = fake_run

@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """
 Antigravity PreToolUse lifecycle hook for coordinator code delegation.
-Intercepts direct write_to_file and replace_file_content tool calls in coordinator sessions
-and enforces delegation of non-trivial code edits (>50 lines) to poteto-agent.
+Intercepts direct write_file, edit_file, write_to_file, and replace_file_content tool calls
+in coordinator sessions and enforces delegation of non-trivial code edits (>200 lines) outside
+Orchestrator mode to a built-in self subagent (TypeName: "self" with worker.md kickoff).
 Outputs {} and exits 0 on all safe/allowed code paths. Never crashes.
 """
 
@@ -11,6 +12,24 @@ import os
 import re
 import sys
 from pathlib import Path
+
+MAX_DIRECT_CODE_LINES = 200
+
+INTERCEPTED_WRITE_TOOLS = (
+    "write_file",
+    "edit_file",
+    "write_to_file",
+    "replace_file_content",
+)
+REPLACEMENT_TOOLS = ("edit_file", "replace_file_content")
+
+SUBAGENT_MARKERS = (
+    "worker.md",
+    "comment-sicko.md",
+    "adversarial reviewer",
+    "arena cross-judge",
+    "poteto-agent",
+)
 
 
 def is_truthy(val: str | None) -> bool:
@@ -23,6 +42,13 @@ def is_falsy(val: str | None) -> bool:
     if not val:
         return False
     return val.strip().lower() in ("0", "false", "no", "off")
+
+
+def is_orchestrator_model(model_name: str | None) -> bool:
+    """Return True when active session model is Antigravity Orchestrator mode."""
+    if not model_name or not isinstance(model_name, str):
+        return False
+    return "orchestrator" in model_name.strip().lower()
 
 
 def is_subagent_environment() -> bool:
@@ -58,7 +84,7 @@ def is_subagents_disabled_in_headless() -> bool:
 
 
 def is_subagent_transcript(transcript_path: str | None) -> bool:
-    """Check if transcript file contains subagent prompts in its first message."""
+    """Check if transcript file contains subagent kickoff markers in its initial prompt."""
     if not transcript_path:
         return False
     try:
@@ -84,10 +110,13 @@ def is_subagent_transcript(transcript_path: str | None) -> bool:
                         .fetchone()
                     )
                     blob = row[1] if row and len(row) > 1 else b""
-                    if isinstance(blob, bytes) and (
-                        b"poteto-agent" in blob or b"adversarial reviewer" in blob
-                    ):
-                        return True
+                    if isinstance(blob, bytes):
+                        blob_lower = blob.lower()
+                        if any(
+                            marker.encode("utf-8") in blob_lower
+                            for marker in SUBAGENT_MARKERS
+                        ):
+                            return True
         except Exception:
             pass
 
@@ -106,8 +135,12 @@ def is_subagent_transcript(transcript_path: str | None) -> bool:
                         None,
                     ):
                         continue
-                    content = str(data.get("content", "")).lower()
-                    if "poteto-agent" in content or "adversarial reviewer" in content:
+                    raw_content = data.get("content", "")
+                    if isinstance(raw_content, str):
+                        content = raw_content.lower()
+                    else:
+                        content = json.dumps(raw_content).lower()
+                    if any(marker in content for marker in SUBAGENT_MARKERS):
                         return True
                     break
                 except Exception:
@@ -194,9 +227,10 @@ def evaluate_delegation(
     content: str,
     transcript_path: str | None,
     target_content: str = "",
+    model_name: str | None = None,
 ) -> dict:
     """Evaluate whether the tool call is permitted directly or must be delegated."""
-    if tool_name not in ("write_to_file", "replace_file_content"):
+    if tool_name not in INTERCEPTED_WRITE_TOOLS:
         return {}
 
     clean_path = target_file.strip().strip("'\"").replace("\\", "/")
@@ -228,13 +262,19 @@ def evaluate_delegation(
         if parts and parts[0] in ("scratch", ".slices", "receipts"):
             return {}
 
-    # Deletion line counting
+    # Active Orchestrator model mode permits direct single-branch execution
+    if is_orchestrator_model(model_name):
+        return {}
+
+    # Deletion / replacement line counting
     replacement_lines = count_code_lines(content)
-    target_lines = count_code_lines(target_content) if tool_name == "replace_file_content" else 0
+    target_lines = (
+        count_code_lines(target_content) if tool_name in REPLACEMENT_TOOLS else 0
+    )
     line_count = max(replacement_lines, target_lines)
 
-    # Trivial check (<= 50 lines allowed directly for both existing and new files)
-    if line_count <= 50:
+    # Localized check (<= MAX_DIRECT_CODE_LINES allowed directly for existing and new files)
+    if line_count <= MAX_DIRECT_CODE_LINES:
         return {}
 
     # Subagent or user direct override check
@@ -245,12 +285,6 @@ def evaluate_delegation(
     ):
         return {}
 
-    # Non-trivial check (>50 lines)
-    is_non_trivial = line_count > 50
-
-    if not is_non_trivial:
-        return {}
-
     # Headless / CI environments
     if is_headless_environment():
         if is_subagents_disabled_in_headless():
@@ -259,7 +293,8 @@ def evaluate_delegation(
             "decision": "reject",
             "reason": (
                 "Coordinator Code Delegation Invariant: Non-trivial source code modifications "
-                "(>50 lines) must be delegated to a poteto-agent subagent via invoke_subagent."
+                f"(>{MAX_DIRECT_CODE_LINES} lines) must be delegated to a built-in self subagent "
+                '(invoke_subagent with TypeName: "self" and worker.md kickoff).'
             ),
         }
 
@@ -268,8 +303,9 @@ def evaluate_delegation(
         "decision": "force_ask",
         "reason": (
             "Coordinator Code Delegation Invariant: Non-trivial source code modification "
-            "(>50 lines) detected in coordinator session. Confirm direct execution or delegate "
-            "to poteto-agent via invoke_subagent."
+            f"(>{MAX_DIRECT_CODE_LINES} lines) detected in coordinator session. Confirm direct "
+            'execution or delegate to a built-in self subagent (invoke_subagent with TypeName: "self" '
+            "and worker.md kickoff)."
         ),
     }
 
@@ -285,13 +321,14 @@ def main() -> None:
         tool_call = payload.get("toolCall", {})
         tool_name = tool_call.get("name")
 
-        if tool_name not in ("write_to_file", "replace_file_content"):
+        if tool_name not in INTERCEPTED_WRITE_TOOLS:
             sys.stdout.write("{}\n")
             sys.exit(0)
 
         args = tool_call.get("args", {})
         target_file = (
-            args.get("TargetFile")
+            args.get("Path")
+            or args.get("TargetFile")
             or args.get("target_file")
             or args.get("AbsolutePath")
             or args.get("FilePath")
@@ -314,7 +351,9 @@ def main() -> None:
         )
 
         target_content = (
-            args.get("TargetContent")
+            args.get("Target")
+            or args.get("target")
+            or args.get("TargetContent")
             or args.get("target_content")
             or args.get("OldContent")
             or args.get("old_content")
@@ -328,12 +367,20 @@ def main() -> None:
             or args.get("transcript_path")
         )
 
+        raw_model = (
+            payload.get("modelName")
+            or payload.get("model_name")
+            or payload.get("model")
+        )
+        model_name = raw_model if isinstance(raw_model, str) else None
+
         result = evaluate_delegation(
             tool_name=tool_name,
             target_file=target_file,
             content=content,
             transcript_path=transcript_path,
             target_content=target_content,
+            model_name=model_name,
         )
         sys.stdout.write(json.dumps(result) + "\n")
         sys.exit(0)

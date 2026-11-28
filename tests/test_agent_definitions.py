@@ -4,48 +4,15 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 AGENTS_DIR = REPO_ROOT / "agents"
+SKILLS_DIR = REPO_ROOT / "skills"
+RULES_DIR = REPO_ROOT / "rules"
 
 FRONTMATTER_RE = re.compile(
     r"\A---[ \t]*\r?\n(.*?)\r?\n---[ \t]*(?:\r?\n|\Z)", re.DOTALL
 )
-
-VALID_ONEHARNESS_AGENT_TOOLS = frozenset(
-    {
-        "read_file",
-        "edit_file",
-        "write_file",
-        "run_command",
-        "manage_task",
-        "send_message",
-        "schedule",
-        "invoke_subagent",
-        "manage_subagents",
-        "define_subagent",
-        "ask_question",
-        "search_web",
-        "generate_image",
-        "finish",
-    }
-)
-DYNAMIC_CORTEX_MCP_TOOLS = frozenset(
-    {"call_mcp_tool", "list_resources", "read_resource"}
-)
-REQUIRED_POTETO_AGENT_TOOLS = frozenset(
-    {
-        "read_file",
-        "edit_file",
-        "write_file",
-        "run_command",
-        "manage_task",
-        "send_message",
-        "schedule",
-        "invoke_subagent",
-        "manage_subagents",
-        "define_subagent",
-        "ask_question",
-        "search_web",
-        "generate_image",
-    }
+DEFINE_SUBAGENT_PROHIBITION_RE = re.compile(
+    r"\b(?:never|not|omits?|prohibit(?:ed)?|ban(?:ned)?|avoid(?:ing)?|4x)\b",
+    re.IGNORECASE,
 )
 
 
@@ -145,6 +112,15 @@ def parse_frontmatter(content: str) -> dict:
     return data
 
 
+def _is_excluded_doc(rel_path: Path) -> bool:
+    parts = rel_path.parts
+    if "node_modules" in parts:
+        return True
+    return any(
+        parts[idx : idx + 2] == ("scripts", "test") for idx in range(len(parts) - 1)
+    )
+
+
 class TestAgentDefinitions(unittest.TestCase):
     def test_parse_frontmatter_supports_inline_multiline_and_block_lists(self):
         inline_sample = """---
@@ -195,142 +171,104 @@ body
         with self.assertRaises(AssertionError):
             parse_frontmatter("---\nname: unclosed\nUsage: body\n")
 
-    def test_agent_frontmatter_presence(self):
-        agent_files = sorted(AGENTS_DIR.glob("*.md"))
-        self.assertGreaterEqual(
-            len(agent_files),
-            2,
-            f"Expected at least 2 agent definitions, found {len(agent_files)}",
-        )
-
-        for agent_file in agent_files:
-            content = agent_file.read_text(encoding="utf-8")
-            fm = parse_frontmatter(content)
-
-            self.assertIn(
-                "name", fm, f"{agent_file.name} missing 'name' in frontmatter"
-            )
-            self.assertIn(
-                "subagent", fm, f"{agent_file.name} missing 'subagent' in frontmatter"
-            )
-            self.assertIn(
-                "model", fm, f"{agent_file.name} missing 'model' in frontmatter"
-            )
-            self.assertIn(
-                "commandExecutionPolicy",
-                fm,
-                f"{agent_file.name} missing 'commandExecutionPolicy' in frontmatter",
-            )
-
-    def test_inherit_customizations_is_false_on_all_agents(self):
-        sicko_file = AGENTS_DIR / "comment-sicko.md"
-        poteto_file = AGENTS_DIR / "poteto-agent.md"
-
-        self.assertTrue(sicko_file.exists(), "comment-sicko.md not found")
-        self.assertTrue(poteto_file.exists(), "poteto-agent.md not found")
-
-        sicko_fm = parse_frontmatter(sicko_file.read_text(encoding="utf-8"))
-        poteto_fm = parse_frontmatter(poteto_file.read_text(encoding="utf-8"))
-
-        self.assertIn(
-            "inheritCustomizations",
-            sicko_fm,
-            "comment-sicko.md missing 'inheritCustomizations'",
-        )
-        self.assertIs(
-            sicko_fm["inheritCustomizations"],
-            False,
-            "comment-sicko.md must have 'inheritCustomizations: false'",
-        )
-        self.assertIn(
-            "inheritCustomizations",
-            poteto_fm,
-            "poteto-agent.md missing 'inheritCustomizations'",
-        )
-        self.assertIs(
-            poteto_fm["inheritCustomizations"],
-            False,
-            "poteto-agent.md must have 'inheritCustomizations: false'",
-        )
-
-    def test_main_agent_flags(self):
-        poteto_file = AGENTS_DIR / "poteto-agent.md"
-        sicko_file = AGENTS_DIR / "comment-sicko.md"
-
-        self.assertTrue(poteto_file.exists(), "poteto-agent.md not found")
-        self.assertTrue(sicko_file.exists(), "comment-sicko.md not found")
-
-        poteto_fm = parse_frontmatter(poteto_file.read_text(encoding="utf-8"))
-        sicko_fm = parse_frontmatter(sicko_file.read_text(encoding="utf-8"))
-
-        self.assertIs(
-            poteto_fm.get("mainAgent"), True, "poteto-agent must have mainAgent: true"
-        )
-        self.assertIs(
-            sicko_fm.get("mainAgent"), False, "comment-sicko must have mainAgent: false"
-        )
-
-    def test_poteto_agent_grants_execution_and_mcp_capabilities(self):
-        poteto_file = AGENTS_DIR / "poteto-agent.md"
-        self.assertTrue(poteto_file.exists(), "poteto-agent.md not found")
-
-        poteto_fm = parse_frontmatter(poteto_file.read_text(encoding="utf-8"))
-        self.assertIs(
-            poteto_fm.get("inheritMcp"),
-            True,
-            "poteto-agent.md must have 'inheritMcp: true'",
-        )
-
-        tools = poteto_fm.get("tools")
-        self.assertIsInstance(
-            tools,
-            list,
-            "poteto-agent.md must declare a 'tools' list in frontmatter",
-        )
-        tools_set = set(tools)
-        self.assertEqual(
-            len(tools),
-            len(tools_set),
-            f"poteto-agent.md contains duplicate tools: {tools}",
-        )
-        missing_tools = REQUIRED_POTETO_AGENT_TOOLS - tools_set
+    def test_no_custom_agent_files_preventing_4x_quota_burn(self):
         self.assertFalse(
-            missing_tools,
-            f"poteto-agent.md missing required tools: {sorted(missing_tools)}",
+            AGENTS_DIR.exists(),
+            "agents/ directory must not exist so custom agents never trigger 4x quota burn (antigravity-cli#1890)",
+        )
+        dot_agents_dir = REPO_ROOT / ".agents" / "agents"
+        self.assertFalse(
+            dot_agents_dir.exists(),
+            ".agents/agents/ directory must not exist in plugin repository",
         )
 
-    def test_custom_agents_only_declare_registered_oneharness_tools(self):
-        agent_files = sorted(AGENTS_DIR.glob("*.md"))
-        for agent_file in agent_files:
-            content = agent_file.read_text(encoding="utf-8")
-            fm = parse_frontmatter(content)
-            if "tools" in fm:
-                tools = fm["tools"]
-                self.assertIsInstance(
-                    tools,
-                    list,
-                    f"{agent_file.name} 'tools' must be a list",
-                )
-                self.assertTrue(
-                    tools,
-                    f"{agent_file.name} 'tools' must be a non-empty list",
-                )
-                tools_set = set(tools)
-                self.assertEqual(
-                    len(tools),
-                    len(tools_set),
-                    f"{agent_file.name} contains duplicate tools: {tools}",
-                )
-                mcp_tools = tools_set & DYNAMIC_CORTEX_MCP_TOOLS
-                self.assertFalse(
-                    mcp_tools,
-                    f"{agent_file.name} must not declare dynamic MCP tools directly in 'tools': {sorted(mcp_tools)}",
-                )
-                invalid_tools = tools_set - VALID_ONEHARNESS_AGENT_TOOLS
-                self.assertFalse(
-                    invalid_tools,
-                    f"{agent_file.name} contains invalid oneharness tools: {sorted(invalid_tools)}",
-                )
+    def test_zero_custom_agent_typename_or_define_subagent_instructions(self):
+        banned_typenames = (
+            'TypeName: "poteto-agent"',
+            "TypeName: 'poteto-agent'",
+            'TypeName: "comment-sicko"',
+            "TypeName: 'comment-sicko'",
+        )
+        violations: list[str] = []
+
+        for root_dir in (SKILLS_DIR, RULES_DIR):
+            for md_path in sorted(root_dir.rglob("*.md")):
+                rel = md_path.relative_to(REPO_ROOT)
+                if _is_excluded_doc(rel):
+                    continue
+                rel_posix = rel.as_posix()
+                for lineno, line in enumerate(
+                    md_path.read_text(encoding="utf-8").splitlines(), 1
+                ):
+                    for token in banned_typenames:
+                        if token in line:
+                            violations.append(
+                                f"{rel_posix}:{lineno}: banned custom agent {token}"
+                            )
+                    if "define_subagent" in line and not DEFINE_SUBAGENT_PROHIBITION_RE.search(
+                        line
+                    ):
+                        violations.append(
+                            f"{rel_posix}:{lineno}: unprohibited define_subagent usage: {line.strip()}"
+                        )
+
+        self.assertEqual(
+            violations,
+            [],
+            "Found custom-agent or define_subagent regressions:\n"
+            + "\n".join(violations),
+        )
+
+    def test_builtin_worker_and_comment_sicko_contracts_preserved(self):
+        worker_path = SKILLS_DIR / "poteto-mode" / "worker.md"
+        self.assertTrue(worker_path.is_file(), "skills/poteto-mode/worker.md missing")
+        worker_text = worker_path.read_text(encoding="utf-8")
+        for token in (
+            'TypeName: "self"',
+            'TypeName: "research"',
+            "Read <path>/worker.md before anything else.",
+            "Model the domain first",
+            "Prove behavior works on the real surface",
+            "Never call `ask_question`",
+        ):
+            self.assertIn(token, worker_text, f"worker.md missing invariant {token!r}")
+
+        poteto_skill = (SKILLS_DIR / "poteto-mode" / "SKILL.md").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn('TypeName: "self"', poteto_skill)
+        self.assertNotIn('TypeName: "poteto-agent"', poteto_skill)
+
+        sicko_ref_path = SKILLS_DIR / "no-comments" / "references" / "comment-sicko.md"
+        self.assertTrue(
+            sicko_ref_path.is_file(),
+            "skills/no-comments/references/comment-sicko.md missing",
+        )
+        sicko_text = sicko_ref_path.read_text(encoding="utf-8")
+        for token in (
+            "Yes... Ha ha ha... Yes!",
+            "Legal or license headers",
+            "// prettier-ignore",
+            "public API contract",
+            "Issue or RFC links",
+            "MUST KILL",
+            "eslint-disable",
+            "@ts-ignore",
+            "@ts-expect-error",
+            "/how",
+            "/why",
+            "Read-only rule",
+        ):
+            self.assertIn(
+                token, sicko_text, f"comment-sicko.md missing invariant {token!r}"
+            )
+
+        no_comments_skill = (SKILLS_DIR / "no-comments" / "SKILL.md").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn('TypeName: "research"', no_comments_skill)
+        self.assertIn('Role: "Comment Sicko"', no_comments_skill)
+        self.assertIn("references/comment-sicko.md", no_comments_skill)
 
 
 if __name__ == "__main__":

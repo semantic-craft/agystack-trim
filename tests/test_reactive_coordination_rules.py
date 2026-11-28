@@ -78,10 +78,13 @@ class TestReactiveCoordinationRules(unittest.TestCase):
         agents_file = RULES_DIR / "AGENTS.md"
         content = agents_file.read_text(encoding="utf-8")
         self.assertIn("Non-Trivial Delegation Threshold", content)
-        self.assertIn("<= 50 lines", content)
-        self.assertIn("> 50 lines", content)
-        self.assertIn("poteto-agent", content)
+        self.assertIn("<= 200 lines", content)
+        self.assertIn("> 200 lines", content)
+        self.assertIn("Orchestrator", content)
+        self.assertIn('TypeName: "self"', content)
+        self.assertIn("worker.md", content)
         self.assertIn("User override", content)
+        self.assertNotIn('TypeName: "poteto-agent"', content)
 
     def test_agents_md_has_artifact_scoping_matrix(self):
         agents_file = RULES_DIR / "AGENTS.md"

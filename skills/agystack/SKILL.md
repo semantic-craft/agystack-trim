@@ -17,6 +17,6 @@ When invoked as `/agystack`, this skill immediately activates the `poteto-mode` 
 
 1. Read [skills/poteto-mode/SKILL.md](../poteto-mode/SKILL.md) in full, including its Non-negotiables and inline Principles.
 2. Match the task to one of the twenty-three playbooks in `skills/poteto-mode/playbooks/`.
-3. Follow the Subagent Delegation Invariant. Delegate all non-trivial code edits (> 50 lines, multi-file changes) to `poteto-agent` via `invoke_subagent`.
+3. Follow the Subagent Delegation Invariant. Execute localized single-branch edits (`<= 200 lines`, `<= 3` files) or active **Orchestrator** mode edits directly; delegate larger or cross-module edits (`> 200 lines` outside Orchestrator mode, `> 3` files, parallel `Workspace: "branch"` workstreams) and epistemic separation gates via `invoke_subagent` using 1x built-in `TypeName: "self"` with [`worker.md`](../poteto-mode/worker.md) kickoff (never custom agents or `define_subagent`).
 4. Output native Antigravity Artifacts in `<appDataDir>/brain/<conversation-id>/` (`implementation_plan.md`, `walkthrough.md`, `<topic>_report.md`).
 5. Write unslopped prose framed for the consumer and the maintainer.

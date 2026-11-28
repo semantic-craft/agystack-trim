@@ -14,7 +14,7 @@ Where pstack brought anti-slop rigor to editor chats, **agystack expands it into
 - **The `/loop` Hillclimb Engine.** Run automated hypothesis-and-verify loops against a concrete test command (`--verify "<cmd>"`). agystack applies discrete edits, reverts regressions, and reactively iterates until green without manual babysitting.
 - **Automated PR Babysitting & Stack Shipping (`watch-pr`).** Eliminate GitHub PR friction. Dedicated tooling monitors CI checks, detects merge conflicts across Graphite stacks, and triages review comments. Real defects get fixed with runtime reproduction, while bot noise gets dismissed with concrete reasons.
 - **Adversarial Reviews & Bakeoffs (`/interrogate`, `/arena`).** Prevent single-agent blind spots. Dispatch concurrent reviewers to attack diffs from independent angles before shipping, or run competing candidate implementations in parallel worktrees and graft winning pieces sequentially.
-- **Subagent Context Isolation & Anti-Slop Discipline (`/deslop`, `comment-sicko`).** Coordinator contexts stay fast and clean by delegating code modifications over 50 lines to isolated subagents, while dedicated reviewers actively strip defensive bloat, AI apologies, and narrative comments before merge.
+- **Subagent Context Isolation & Anti-Slop Discipline (`/deslop`, `/no-comments`).** Coordinator contexts stay fast and clean with Orchestrator-aware delegation thresholds (delegating edits over 200 lines or multi-module work to 1x built-in subagents), while dedicated reviewers actively strip defensive bloat, AI apologies, and narrative comments before merge.
 
 Underneath the platform additions is the core engineering philosophy that started it:
 
@@ -287,13 +287,13 @@ automate-me:       /automate-me
 
 </details>
 
-## the `poteto-agent` and comment-sicko subagents
+## built-in 1x subagent delegates (`worker.md` and Comment Sicko)
 
-agystack also ships a subagent that runs poteto's style end to end. spawn it from a parent agent via `TypeName: "poteto-agent"` ([./agents/poteto-agent.md](./agents/poteto-agent.md)). it reads `poteto-mode` in full, including its inline principles index, before doing any work. substituting `self` skips that read and drifts.
+agystack routes all delegation through Antigravity's 1x built-in subagents (`TypeName: "self"` and `TypeName: "research"`) rather than custom `agents/*.md` files, avoiding custom-agent 4x quota burn (`antigravity-cli#1890`).
 
-[`/agystack`](./skills/agystack/SKILL.md), [`/poteto-mode`](./skills/poteto-mode/SKILL.md), and `TypeName: "poteto-agent"` route through the same wrapper.
+spawn a code-writing or playbook delegate via `TypeName: "self"` with `Read <path>/worker.md before anything else.` ([`./skills/poteto-mode/worker.md`](./skills/poteto-mode/worker.md)) as the first line of its kickoff prompt.
 
-agystack also ships [comment-sicko](./agents/comment-sicko.md), a read-only comment reviewer available as `TypeName: "comment-sicko"`. usually invoke it through [`/no-comments`](./skills/no-comments/SKILL.md), not directly.
+[`/no-comments`](./skills/no-comments/SKILL.md) spawns [Comment Sicko](./skills/no-comments/references/comment-sicko.md) on built-in `TypeName: "research"` (`Role: "Comment Sicko"`) for strictly read-only comment and suppression review, then applies accepted deletions and root-cause fixes in the parent.
 
 ## principles
 

@@ -27,7 +27,7 @@ Rigorous agentic engineering framework for Google Antigravity: poteto-mode, play
 
 - **Twenty-Three Rigorous Playbooks:** Structured procedural engines for bug fixes, performance investigations, refactoring, autonomous loops, and stacked shipping.
 - **Twenty-Four Anti-Slop Principles:** Invariant rules that prevent speculative code, enforce domain data models, and mandate real-world runtime verification.
-- **Subagent Context Isolation:** Guard coordinator chat context windows by delegating code changes over 50 lines to isolated background workers.
+- **Subagent Context Isolation (1x Quota):** Guard coordinator chat context windows with Orchestrator-aware thresholds, delegating large (`> 200` lines) or multi-module changes to Antigravity's built-in 1x subagents (`TypeName: "self"` and `"research"`).
 - **Google Cloud Run Swarms (`/cloud-swarm`):** Scale beyond local machine concurrency with serverless container fleets executing parallel parameter sweeps and candidate patches.
 - **Multi-Model Adversarial Interrogation (`/interrogate`):** Dispatch concurrent reviewer panels across distinct model tiers to challenge diffs before merge.
 - **Native Antigravity Artifacts:** Structured deliverables (`implementation_plan.md`, `walkthrough.md`, `<topic>_report.md`) rendered directly in the IDE canvas.

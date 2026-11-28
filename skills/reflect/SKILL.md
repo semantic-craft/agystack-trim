@@ -16,7 +16,7 @@ Read the active session transcript at `<appDataDir>/brain/<conversation-id>/.sys
 
 ## 2. Spawn three reviewers in parallel
 
-Dispatch three concurrent read-only subagents in one `invoke_subagent` turn (`TypeName: "self"` or `"poteto-agent"`, `Workspace: "inherit"`). Pass each prompt template verbatim with the transcript path or digest substituted; reviewers return findings in their response and never edit files.
+Dispatch three concurrent read-only subagents in one `invoke_subagent` turn (`TypeName: "research"` or `"self"`, `Workspace: "inherit"`). Pass each prompt template verbatim with the transcript path or digest substituted; reviewers return findings in their response and never edit files.
 
 | Lens | Model role | Prompt template |
 |---|---|---|
@@ -26,7 +26,7 @@ Dispatch three concurrent read-only subagents in one `invoke_subagent` turn (`Ty
 
 ## 3. Synthesize
 
-Spawn one subagent (`TypeName: "self"` or `"poteto-agent"`, `Role: "Reflect Synthesizer"`, `Model`: configured `reflect judgment` model, default `pro`, `Workspace: "inherit"`) using `references/synthesizer.md` verbatim with all three reviewer outputs inlined. It spot-verifies citations and returns structured **Accepted**, **Rejected**, and **Backlog** lists.
+Spawn one subagent (`TypeName: "self"` or `"research"`, `Role: "Reflect Synthesizer"`, `Model`: configured `reflect judgment` model, default `pro`, `Workspace: "inherit"`) using `references/synthesizer.md` verbatim with all three reviewer outputs inlined. It spot-verifies citations and returns structured **Accepted**, **Rejected**, and **Backlog** lists.
 
 ## 4. Structural enforcement check
 

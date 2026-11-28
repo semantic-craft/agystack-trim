@@ -852,7 +852,7 @@ def build_and_deploy_worker(project_id, region, image_tag, scripts_dir, job_name
         "venv",
     }
     try:
-        for folder in ("skills", "rules", "agents"):
+        for folder in ("skills", "rules"):
             src = repo_root / folder
             dst = scripts_path / folder
             if dst.exists():

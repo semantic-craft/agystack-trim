@@ -189,7 +189,8 @@ class TestAntigravityInvariants(unittest.TestCase):
     def test_zero_teamwork_preview_leakage(self):
         scan_paths = [REPO_ROOT / "README.md"]
         for d in (SKILLS_DIR, REPO_ROOT / "rules", REPO_ROOT / "agents", REPO_ROOT / "docs"):
-            scan_paths.extend(sorted(d.rglob("*.md")))
+            if d.is_dir():
+                scan_paths.extend(sorted(d.rglob("*.md")))
         hits: list[str] = []
         for path in scan_paths:
             rel = path.relative_to(REPO_ROOT)
@@ -235,10 +236,12 @@ class TestAntigravityInvariants(unittest.TestCase):
         self.assertIn("worker.md", poteto_skill)
         self.assertNotIn("Delegates never call `ask_question`", poteto_skill)
 
-        poteto_agent = _read_repo_file("agents/poteto-agent.md")
-        self.assertIn("skills/poteto-mode/worker.md", poteto_agent)
-        self.assertNotIn("## Standing delegate rules", poteto_agent)
-        self.assertNotIn("Bar discipline", poteto_agent)
+        self.assertFalse(
+            (REPO_ROOT / "agents").exists(),
+            "agents/ directory must be removed to avoid 4x custom-agent quota burn",
+        )
+        comment_sicko_ref = _read_repo_file("skills/no-comments/references/comment-sicko.md")
+        self.assertIn("MUST KILL", comment_sicko_ref)
 
         ketchup_video = _read_repo_file("skills/ketchup-video/SKILL.md")
         self.assertIn("<appDataDir>/brain/<conversation-id>/", ketchup_video)
@@ -402,6 +405,8 @@ class TestAntigravityInvariants(unittest.TestCase):
 
     def test_zero_cursor_leakage_across_skills(self):
         for target_dir in (SKILLS_DIR, REPO_ROOT / "rules", REPO_ROOT / "agents"):
+            if not target_dir.is_dir():
+                continue
             violations = find_cursor_leakage(target_dir)
             self.assertEqual(violations, [], f"Cursor leakage found in {target_dir.name}/: {violations}")
 

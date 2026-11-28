@@ -3,7 +3,7 @@
   "agystack-delegation": {
     "PreToolUse": [
       {
-        "matcher": "write_to_file|replace_file_content",
+        "matcher": "write_file|edit_file|write_to_file|replace_file_content",
         "hooks": [
           {
             "type": "command",
@@ -31,7 +31,7 @@
   "agystack-formatter": {
     "PostToolUse": [
       {
-        "matcher": "write_to_file",
+        "matcher": "write_file|write_to_file",
         "hooks": [
           {
             "type": "command",

@@ -74,7 +74,7 @@ For a quick status instead of a full trail audit, run [`/ketchup`](../../skills/
 
 The contract above drives one task to one finish condition. Some nights hold more, such as a queue of independent changes or a multi-day program. Three playbooks scale the same trust up.
 
-[Autopilot-full](../../skills/poteto-mode/playbooks/autopilot-full.md) runs a queue of independent PRs to merged. Each PR gets one `poteto-agent` owner carrying build through merge, and no owner merges on its own verdict. A verification swarm proves the code-ready head live, while rebases or minor fixes get a single fresh verifier (`git patch-id` preserves valid lanes across pure rebases). Only a clean verdict authorizes the merge via `gh` (or `origin pr`).
+[Autopilot-full](../../skills/poteto-mode/playbooks/autopilot-full.md) runs a queue of independent PRs to merged. Each PR gets one built-in `self` subagent owner (with `worker.md` kickoff) carrying build through merge, and no owner merges on its own verdict. A verification swarm proves the code-ready head live, while rebases or minor fixes get a single fresh verifier (`git patch-id` preserves valid lanes across pure rebases). Only a clean verdict authorizes the merge via `gh` (or `origin pr`).
 
 ```text
 /poteto-mode full autopilot on this queue. each item is independent. i want them merged by morning.

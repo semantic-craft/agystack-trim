@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Antigravity PostToolUse lifecycle hook for automatic code formatting and linting.
-Triggered strictly on write_to_file. Never formats on replace_file_content.
+Triggered strictly on write_file and write_to_file. Never formats on edit_file or replace_file_content.
 Outputs {} and exits 0 on all code paths. Never crashes.
 """
 
@@ -62,13 +62,14 @@ def main() -> None:
         tool_call = payload.get("toolCall", {})
         tool_name = tool_call.get("name")
 
-        if tool_name != "write_to_file":
+        if tool_name not in ("write_file", "write_to_file"):
             sys.stdout.write("{}\n")
             sys.exit(0)
 
         args = tool_call.get("args", {})
         target_file = (
-            args.get("TargetFile")
+            args.get("Path")
+            or args.get("TargetFile")
             or args.get("target_file")
             or args.get("AbsolutePath")
             or args.get("FilePath")

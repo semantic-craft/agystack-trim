@@ -45,7 +45,6 @@ COPY worker /app/worker
 
 COPY skills /home/worker/.gemini/config/plugins/agystack/skills
 COPY rules /home/worker/.gemini/config/plugins/agystack/rules
-COPY agents /home/worker/.gemini/config/plugins/agystack/agents
 
 RUN mkdir -p /workspace /home/worker/.gemini/config/plugins/agystack \
     && chown -R worker:worker /workspace /app /home/worker

@@ -92,7 +92,6 @@ build_archive() {
     LICENSE \
     assets/ \
     rules/ \
-    agents/ \
     skills/ \
     agystack-models.md \
     agystack-runtime.json.example \

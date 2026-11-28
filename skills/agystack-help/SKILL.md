@@ -48,11 +48,11 @@ If cost is the worry, explain where tokens go and how to spend fewer. agystack s
 
 ## Start a task with `/agystack` or `/poteto-mode`
 
-`/agystack` and `/poteto-mode` are twin entry points that both load [`poteto-mode`](../poteto-mode/SKILL.md). Both match the task to one of 23 playbooks, copy its steps into the todo list, delegate non-trivial code edits (`> 50` lines or multi-file changes) to `poteto-agent` via `invoke_subagent`, and write deliverables (`implementation_plan.md`, `walkthrough.md`, domain reports) under `<appDataDir>/brain/<conversation-id>/`.
+`/agystack` and `/poteto-mode` are twin entry points that both load [`poteto-mode`](../poteto-mode/SKILL.md). Both match the task to one of 23 playbooks, copy its steps into the todo list, run localized edits (`<= 200` lines, `<= 3` files) or active **Orchestrator** mode edits directly while delegating larger or multi-branch work to 1x built-in `TypeName: "self"` subagents (with [`worker.md`](../poteto-mode/worker.md) kickoff) via `invoke_subagent`, and write deliverables (`implementation_plan.md`, `walkthrough.md`, domain reports) under `<appDataDir>/brain/<conversation-id>/`.
 
 A good prompt states the goal and how to verify completion. Leave out a hand-written sequence of skills, because listing skills drops or reorders steps the playbook keeps. Read [`references/prompting.md`](references/prompting.md) before helping word a prompt. [Guide page 2](../../docs/guide/02-poteto-mode.md) has examples.
 
-Both `/agystack` and `/poteto-mode` stay active as sticky modes for the conversation. Say `"new task"` mid-chat to re-match a fresh playbook, or opt out explicitly on casual turns. To get the same style from a custom subagent you spawn directly, pass `TypeName: "poteto-agent"`.
+Both `/agystack` and `/poteto-mode` stay active as sticky modes for the conversation. Say `"new task"` mid-chat to re-match a fresh playbook, or opt out explicitly on casual turns. To get the same delegate discipline from a subagent you spawn directly, pass built-in `TypeName: "self"` and open its prompt with `Read <path>/worker.md before anything else.` (never custom agents, which draw ~4x quota per `antigravity-cli#1890`).
 
 ## Route across Antigravity slash commands and agystack skills
 
@@ -99,7 +99,7 @@ The default answer for multi-step engineering work is `/agystack` or `/poteto-mo
 | Fix a bug test-first when a cheap local test target exists | [`/tdd`](../tdd/SKILL.md) |
 | Apply TypeScript type-system rules to `.ts` or `.tsx` changes | [`typescript-best-practices`](../typescript-best-practices/SKILL.md) |
 | Strip defensive bloat, redundant guards, and AI tells from code and diffs before commit | [`/deslop`](../deslop/SKILL.md) |
-| Strip unnecessary comments before review using a fresh reviewer (`comment-sicko`) | [`/no-comments`](../no-comments/SKILL.md) |
+| Strip unnecessary comments before review using a fresh read-only reviewer (`Comment Sicko` on `research`) | [`/no-comments`](../no-comments/SKILL.md) |
 | Clean AI tells and filler out of prose | [`/unslop`](../unslop/SKILL.md) |
 | Write docs, RFCs, readmes, PR descriptions, or commit messages to standard | [`/technical-writing`](../technical-writing/SKILL.md) |
 | Restate the last reply in plain human words without jargon | [`/bro`](../bro/SKILL.md) |
@@ -128,7 +128,7 @@ Close calls worth keeping straight.
 - `/recall` rebuilds context across recent chats and shared records. `/ketchup` summarizes only what changed in the active conversation since the user's last message. Resuming one specific branch or checkpoint uses the [Session pickup playbook](../poteto-mode/playbooks/session-pickup.md).
 - `/figure-it-out` designs a bespoke rigorous run when no bundled playbook fits. The [Autonomous run playbook](../poteto-mode/playbooks/autonomous-run.md) drives one predicate to completion.
 - `/goal` with `schedule` runs overnight work and periodic audit ticks. [`/loop`](../loop/SKILL.md) runs iterative verification hillclimbs tied to `--verify "<command>"`.
-- [`/deslop`](../deslop/SKILL.md) cleans code and diffs, [`/unslop`](../unslop/SKILL.md) cleans prose, and [`/no-comments`](../no-comments/SKILL.md) strips comments through `comment-sicko`.
+- [`/deslop`](../deslop/SKILL.md) cleans code and diffs, [`/unslop`](../unslop/SKILL.md) cleans prose, and [`/no-comments`](../no-comments/SKILL.md) audits comments through `Comment Sicko` (`TypeName: "research"`).
 
 ## Playbooks and principles
 
@@ -160,7 +160,7 @@ Principles are 24 single-rule skills that `/poteto-mode` reads and cites alongsi
 | Runs cost more tokens than expected | Set explorer and worker roles to `flash` or `flash_lite` in `agystack-models.md`, shorten panel lists, and reserve `/cloud-swarm` for `> 8` workers. |
 | The reply declared victory from a passing build | Ask for the real command, live flow receipt in `walkthrough.md`, stored value, or profile via `prove-it-works`. |
 | `/interrogate` dropped an issue you care about | Read the `Dismissed` section in `adversarial_review.md`; findings without a working repro command are dropped unless you override. |
-| A lifecycle hook blocked a direct edit or command | Check [`hooks.json.example`](../../hooks.json.example); `pre_tool_delegation.py` asks or blocks non-trivial coordinator edits over 50 lines unless delegated to `poteto-agent`. |
+| A lifecycle hook blocked a direct edit or command | Check [`hooks.json.example`](../../hooks.json.example); `pre_tool_delegation.py` asks or blocks non-trivial coordinator edits (`> 200` lines outside **Orchestrator** mode) unless delegated to a built-in `TypeName: "self"` subagent with `worker.md` kickoff. |
 
 For mid-run steering, [`references/prompting.md`](references/prompting.md) has one-line redirects. [Guide page 10](../../docs/guide/10-recipes-and-pitfalls.md) lists recipes, lifecycle hooks, and common pitfalls.
 

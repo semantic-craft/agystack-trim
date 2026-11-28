@@ -16,10 +16,10 @@ Always operate on the most direct, authoritative surface for the task:
 | --- | --- |
 | `Task` tool | `invoke_subagent` with flat parameters `TypeName`, `Role`, `Prompt`, `Model`, `Workspace` |
 | `subagent_type: generalPurpose` | `TypeName: "self"` (clone of parent context and capabilities) |
-| `subagent_type: "poteto-agent"` | `TypeName: "poteto-agent"` |
-| `subagent_type: "Comment Sicko"` | `TypeName: "comment-sicko"` |
+| `subagent_type: "poteto-agent"` | `TypeName: "self"` with `Read <path>/worker.md before anything else.` kickoff |
+| `subagent_type: "Comment Sicko"` | `TypeName: "research"` (`Role: "Comment Sicko"`) reading `skills/no-comments/references/comment-sicko.md` |
 | `readonly: true` exploration | `TypeName: "research"` (read-only search, view, grep, and web tools) |
-| `readonly: false` general work | `TypeName: "self"` or `TypeName: "poteto-agent"` |
+| `readonly: false` general work | `TypeName: "self"` (with `worker.md` kickoff for playbook delegates) |
 | `run_in_background: true` | Default. Antigravity subagents and background commands run concurrently |
 | Subagent workspace isolation | `Workspace: "branch"` (isolated git branch/worktree) or `Workspace: "share"` |
 | `environment: "local"` | `Workspace: "inherit"` (default parent workspace) |
@@ -74,7 +74,7 @@ For 8 or fewer independent parallel workers, verification lanes, or candidate ra
 
 ### Recipe
 
-1. **Batch Spawn:** Dispatch all workers as concurrent `invoke_subagent` calls in one turn with flat parameters `TypeName: "poteto-agent"` (or `"self"`), `Role: "Worker (<slice>)"`, `Workspace: "branch"`, and the model resolved from `swarm workers` in `~/.gemini/config/plugins/agystack/agystack-models.md` (default: `flash`).
+1. **Batch Spawn:** Dispatch all workers as concurrent `invoke_subagent` calls in one turn with flat parameters `TypeName: "self"` (with `Read <path>/worker.md before anything else.` kickoff, or `TypeName: "research"` for read-only verification lanes), `Role: "Worker (<slice>)"`, `Workspace: "branch"`, and the model resolved from `swarm workers` in `~/.gemini/config/plugins/agystack/agystack-models.md` (default: `flash`).
 2. **Standalone Brief, SHAs, and Measurement Method:** Give each writing worker its own writable workspace (`Workspace: "branch"`). Every brief stands alone with goal, scope, exact slice or race arm, verification command, and report format (`PASS`, `ISSUES`, or `BLOCKED` with evidence). A worker proving a defect lists every provable issue, not only the first. When workers verify or measure commits, name the exact SHAs in each brief, and for measurements also name the method, including sample count, what one sample is, and execution order. Require every worker to echo both in its `send_message` result.
 3. **Mandatory Reporting Contract:** In each worker's prompt, provide `{PARENT_CONVERSATION_ID}` and mandate that upon completing work and verification, the worker MUST invoke `send_message` with `Recipient: "{PARENT_CONVERSATION_ID}"` and its findings and status.
 4. **Reactive Watchdog Protocol:**
@@ -281,16 +281,18 @@ agystack skills (`/interrogate`, `/arena`, `/architect`, `/cloud-swarm`) build d
 | Project-local skills | `.agents/skills/` in the project, or this plugin's `skills/` |
 | User global skills | `~/.gemini/config/skills/` or `~/.gemini/config/plugins/agystack/skills/` |
 
-## Custom agents in this plugin
+## Built-in subagent routing (1x standard quota)
 
-- `poteto-agent`: code-writing delegates inside a playbook. Reads poteto-mode first.
-- `comment-sicko`: read-only comment review. Spawned by `/no-comments`.
+agystack intentionally omits custom agent definitions (`agents/*.md`, `.agents/agents/*`, and `define_subagent`) because Antigravity 1.5.17+ bills custom agents at ~4x standard quota (`google-antigravity/antigravity-cli#1890`). Every delegate runs on Antigravity's 1x built-in subagents:
+
+- **Code & playbook delegates (`TypeName: "self"`):** Spawned with `Read <path>/worker.md before anything else.` (`skills/poteto-mode/worker.md`) as the first line of the kickoff prompt so standing bar, verification, and PR rules apply at 1x quota.
+- **Comment Sicko (`TypeName: "research"`):** Spawned by `/no-comments` with `Role: "Comment Sicko"` and `Read <path>/references/comment-sicko.md first.` (`skills/no-comments/references/comment-sicko.md`) for strictly read-only comment and suppression review.
 
 ## Subagent Execution Policy
 
-agystack enforces strict separation between coordinator planning and subagent code execution:
+agystack separates coordinator planning, isolated execution, and epistemic review while avoiding unnecessary delegation overhead:
 
-1. **Mandatory Subagent Delegation for Code Writes:** Delegate all non-trivial code modifications, feature implementations, bug fixes, and refactoring to a subagent (`invoke_subagent` with `TypeName: "poteto-agent"` or configured role model) in an isolated context window. The parent agent operates as coordinator: planning, reviewing the subagent's diffs, running verification, and communicating with the user using unslopped prose. Pass purely technical specs, interfaces, and test criteria to the subagent so its context remains unburdened by conversational prose guidelines. A subagent already running as a delegate, or executing in an environment where subagent spawning is disallowed (such as `allow_subagents=False` in cloud workers or subagents without nesting tools), satisfies this invariant by executing and owning the diff directly.
+1. **Built-In 1x Delegation & Orchestrator-Aware Thresholds:** Never invoke custom agents or `define_subagent`. In active **Orchestrator** model mode on single-branch tasks, or for localized edits (`<= 200 lines` on a single file and `<= 3` tightly coupled files, flag/constant tweaks, `.gitignore`, markdown docs, and `scratch/` scripts), the coordinator may write directly. Delegate larger modifications (`> 200 lines` on a single file outside **Orchestrator** mode, `> 3` files / cross-module changes), parallel `Workspace: "branch"` workstreams, and epistemic separation gates to a built-in subagent (`invoke_subagent` with `TypeName: "self"` and `worker.md` kickoff, or `TypeName: "research"` for read-only audits). Pass concise technical specs, interfaces, and test criteria in the kickoff prompt. A subagent already running as a delegate, or executing where subagent spawning is disallowed (`allow_subagents=False` in cloud workers or subagents without nesting tools), executes and owns the diff directly.
 2. **Iterative Worker Loops vs Fresh Spawns:** Use `send_message` for tight iterative worker loops on sequential adjustments to preserve active worker context and avoid re-reading repository state. Reserve fresh subagent spawns for distinct phase boundaries or clean units of work.
 3. **Mandatory Subagent Fan-Out:** Call `invoke_subagent` for:
    - **Adversarial Code Review (`/interrogate`):** Dispatch concurrent reviewers across distinct model tiers (`pro`, `flash`, `inherit`). In-context persona emulation is strictly prohibited.
@@ -310,4 +312,4 @@ agystack enforces strict separation between coordinator planning and subagent co
 - **State-Aware Inspection:** Before calling `manage_subagents(kill)`, inspect `state` and `stateDetail`. If `state` is `running` and `stateDetail` shows an active tool execution (like test runs or compilation), do not kill.
 - **Local Verification Before Teardown:** In candidate races (`/arena`, `/cloud-swarm`, local fan-out), verify the winning candidate's patch locally before tearing down surviving runners.
 - **Phase-Boundary Teardown:** Restrict cancellations strictly to phase transitions (Synthesis or Abort).
-- **Subagent Context Guard Invariant:** `inheritCustomizations: false` is recommended for dedicated background worker agents (e.g. `comment-sicko` or ephemeral task delegates) to guard child context windows against injecting 50+ unrelated global skills and coordinator rules (`rules/AGENTS.md`), while the primary chat coordinator agent maintains access to skills. The coordinator passes pure technical specs, signatures, and test commands directly in the dispatch prompt.
+- **Subagent Context Guard Invariant:** Keep child context windows lean on 1x built-in `self` and `research` subagents by passing concise standalone briefs (`worker.md` or `references/comment-sicko.md` pointer, target file pointers, signatures, and exact test commands) rather than raw file dumps or custom `agents/*.md` definitions that trigger 4x quota burn.

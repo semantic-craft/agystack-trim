@@ -170,7 +170,7 @@ cp hooks.json.example .agents/hooks.json
 cp hooks.json.example ~/.gemini/config/hooks.json
 ```
 
-Whenever an agent uses `write_to_file`, the hook triggers `skills/poteto-mode/scripts/hooks/post_tool_lint.py`, running `ruff format` on Python files, and `prettier --write` or `biome format --write` on JavaScript and TypeScript files if installed (excluding `.json` to preserve comments and never running on `replace_file_content` to prevent line-number drift).
+Whenever an agent uses `write_file` or `write_to_file`, the hook triggers `skills/poteto-mode/scripts/hooks/post_tool_lint.py`, running `ruff format` on Python files, and `prettier --write` or `biome format --write` on JavaScript and TypeScript files if installed (excluding `.json` to preserve comments and never running on `edit_file` or `replace_file_content` to prevent line-number drift).
 
 ## Destructive Command Guard with Antigravity PreToolUse Hooks
 
@@ -206,14 +206,14 @@ To activate, copy or merge [`hooks.json.example`](../../hooks.json.example) into
 
 ## Coordinator Code Delegation Guard with Antigravity PreToolUse Hooks
 
-Enforce the Coordinator Code Delegation Invariant deterministically. Antigravity's `PreToolUse` lifecycle hook intercepts direct code modification attempts by coordinator sessions and prompts for confirmation or delegates to a `poteto-agent` subagent.
+Enforce the Coordinator Code Delegation Invariant deterministically. Antigravity's `PreToolUse` lifecycle hook intercepts direct code modification attempts by coordinator sessions and prompts for confirmation or delegates to a built-in `TypeName: "self"` subagent (`worker.md` kickoff).
 
 ```json
 {
   "agystack-delegation": {
     "PreToolUse": [
       {
-        "matcher": "write_to_file|replace_file_content",
+        "matcher": "write_file|edit_file|write_to_file|replace_file_content",
         "hooks": [
           {
             "type": "command",
@@ -227,12 +227,12 @@ Enforce the Coordinator Code Delegation Invariant deterministically. Antigravity
 }
 ```
 
-The hook intercepts `write_to_file` and `replace_file_content` to keep coordinator contexts clean.
+The hook intercepts `write_file`, `edit_file`, `write_to_file`, and `replace_file_content` to keep coordinator contexts clean.
 - Permits markdown deliverables (`*.md`, `*.markdown`) and scratch/slice files (`scratch/*`, `.slices/*`) immediately.
-- Permits trivial surgical edits (<= 50 lines of code on a single existing file) directly.
-- Bypasses checks for active subagents (`SUBAGENT=1`, `IS_SUBAGENT=1`, or child transcript detection).
+- Permits active **Orchestrator** model mode (`modelName` containing `orchestrator`) and localized edits (`<= 200` lines of code on a single file) directly.
+- Bypasses checks for active subagents (`SUBAGENT=1`, `IS_SUBAGENT=1`, or Step-0 child transcript kickoff detection).
 - In headless/CI environments (`NON_INTERACTIVE="1"`, `CI="1"`, `CLOUD_RUN_TASK_INDEX`), rejects non-trivial direct code writes (`decision: reject`) unless subagents are disabled (`HEADLESS_NO_SUBAGENTS="1"`).
-- In interactive sessions, prompts the user (`decision: force_ask`) on non-trivial writes (>50 lines on single existing files or creating new source files), preventing accidental coordinator bloat while providing an override when direct execution is explicitly desired.
+- In interactive sessions, prompts the user (`decision: force_ask`) on non-trivial writes (`> 200` lines outside Orchestrator mode), preventing accidental coordinator bloat while providing an override when direct execution is explicitly desired.
 
 ## The pitfalls
 
