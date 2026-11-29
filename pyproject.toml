@@ -3,9 +3,9 @@ requires = ["hatchling>=1.20.0"]
 build-backend = "hatchling.build"
 
 [project]
-name = "agystack"
+name = "agystack-trim"
 version = "0.17.0"
-description = "Agentic swarm orchestration and poteto workflow plugin for Google Antigravity"
+description = "1x quota-saving fork of agystack: agentic swarm orchestration and poteto workflow plugin for Google Antigravity"
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "MIT" }

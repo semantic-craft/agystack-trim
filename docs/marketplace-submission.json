@@ -1,17 +1,17 @@
 {
   "$schema": "https://antigravity.google/schemas/v1/marketplace-submission.json",
-  "id": "agystack",
-  "name": "agystack",
-  "displayName": "agystack",
+  "id": "agystack-trim",
+  "name": "agystack-trim",
+  "displayName": "agystack-trim",
   "version": "0.17.0",
   "category": "developer-tools",
-  "description": "Rigorous agentic engineering framework for Google Antigravity: poteto-mode, playbooks, isolated subagents, adversarial reviews, and cloud swarms. Spinoff of poteto's pstack.",
+  "description": "1x quota-saving fork of Joel Taroreh's agystack (built on Lauren Tan's pstack) for Google Antigravity: poteto-mode, playbooks, built-in 1x subagents, adversarial reviews, and cloud swarms.",
   "author": {
     "name": "Joel Taroreh",
     "url": "https://github.com/jtaroreh/agystack"
   },
-  "homepage": "https://github.com/jtaroreh/agystack",
-  "repository": "https://github.com/jtaroreh/agystack",
+  "homepage": "https://github.com/semantic-craft/agystack-trim",
+  "repository": "https://github.com/semantic-craft/agystack-trim",
   "license": "MIT",
   "logo": "assets/logo.png",
   "suggestedPrompts": [
@@ -20,6 +20,7 @@
     "/create-verification-skill for this project"
   ],
   "tags": [
+    "agystack-trim",
     "agystack",
     "poteto-mode",
     "pstack",

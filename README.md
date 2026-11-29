@@ -1,14 +1,16 @@
-# agystack
+# agystack-trim
 
-[![CI](https://github.com/jtaroreh/agystack/actions/workflows/ci.yml/badge.svg)](https://github.com/jtaroreh/agystack/actions/workflows/ci.yml)
+[![CI](https://github.com/semantic-craft/agystack-trim/actions/workflows/ci.yml/badge.svg)](https://github.com/semantic-craft/agystack-trim/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 [![Antigravity Plugin](https://img.shields.io/badge/Antigravity-Plugin-purple.svg)](https://antigravity.google)
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-blue.svg)](./pyproject.toml)
 [![Bun 1.0+](https://img.shields.io/badge/Bun-1.0%2B-orange.svg)](https://bun.sh)
 
-**agystack** is an agentic engineering framework for Google Antigravity, created by [Joel Taroreh](https://x.com/joeltaroreh). It equips autonomous agents with a set of rigorous skills, playbooks, and cloud swarms built on the anti-slop foundation of [poteto](https://x.com/poteto)'s Cursor pstack.
+**agystack-trim** is the 1x quota-saving fork of [Joel Taroreh](https://x.com/joeltaroreh)'s [`jtaroreh/agystack`](https://github.com/jtaroreh/agystack) (built on [poteto](https://x.com/poteto)'s Cursor `pstack`) for Google Antigravity.
 
-Where pstack brought anti-slop rigor to editor chats, **agystack expands it into a distributed, multi-tier engineering fleet**:
+Why fork `jtaroreh/agystack`? In Antigravity 1.5.17+, custom agent definitions (`agents/*.md`, `define_subagent`, `--agent`) incur ~4x quota burn (`antigravity-cli#1890`). **agystack-trim** strips custom agents and routes all delegation through Antigravity's built-in 1x `self` and `research` subagents with Orchestrator-aware delegation thresholds — preserving the full playbook, anti-slop, and cloud-swarm architecture at 1x quota cost.
+
+Where pstack brought anti-slop rigor to editor chats, **agystack-trim expands it into a distributed, multi-tier engineering fleet**:
 
 - **Google Cloud Run Fleets (`/cloud-swarm`).** When local machines hit limits, fan out across headless cloud containers. Fleet workers run in parallel, stream real-time milestones, and deliver isolated candidate patches to GCS without git worktree collisions.
 - **The `/loop` Hillclimb Engine.** Run automated hypothesis-and-verify loops against a concrete test command (`--verify "<cmd>"`). agystack applies discrete edits, reverts regressions, and reactively iterates until green without manual babysitting.
@@ -30,7 +32,7 @@ Fork it. Improve it. Make it yours. PRs are welcome!
 
 ## install (Antigravity)
 
-this repository is **agystack**, the agentic engineering framework for Google Antigravity created by Joel Taroreh, built on Lauren Tan's pstack.
+this repository is **agystack-trim**, the 1x quota-saving fork of [Joel Taroreh's `agystack`](https://github.com/jtaroreh/agystack), built on Lauren Tan's `pstack`.
 
 ### prerequisites
 
@@ -44,31 +46,31 @@ this repository is **agystack**, the agentic engineering framework for Google An
 
 From the Antigravity CLI:
 ```bash
-agy plugin install agystack
+agy plugin install agystack-trim
 ```
 
 Or inside the Antigravity App:
 1. Open the left sidebar and select **Customizations**.
 2. Switch to the **Marketplace** tab.
-3. Search for `agystack` and click **Install**.
+3. Search for `agystack-trim` and click **Install**.
 
 #### Option 2: Ask the agent
 
 In any conversation turn, prompt:
 ```text
-install this antigravity plugin for me: https://github.com/jtaroreh/agystack
+install this antigravity plugin for me: https://github.com/semantic-craft/agystack-trim
 ```
 
 #### Option 3: Manual Git Clone
 
 Global install (all workspaces):
 ```bash
-git clone https://github.com/jtaroreh/agystack.git ~/.gemini/config/plugins/agystack
+git clone https://github.com/semantic-craft/agystack-trim.git ~/.gemini/config/plugins/agystack-trim
 ```
 
 Workspace-local install:
 ```bash
-git clone https://github.com/jtaroreh/agystack.git .agents/plugins/agystack
+git clone https://github.com/semantic-craft/agystack-trim.git .agents/plugins/agystack-trim
 ```
 
 Native Antigravity tools (`invoke_subagent`, `run_workflow` / `/run-workflow`, `run_command`, `manage_task`, `schedule`, `ask_question`, **Orchestrator** model mode, native `/swarm`, `/boost`, `/teamwork`, and visual Artifacts) are documented in [`skills/poteto-mode/references/antigravity-tools.md`](./skills/poteto-mode/references/antigravity-tools.md).

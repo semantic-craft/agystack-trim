@@ -5,7 +5,7 @@ description: Configure models and execution runtime for agystack. Configures Ant
 
 # Setup agystack
 
-Configure model tiers in `~/.gemini/config/plugins/agystack/agystack-models.md` and execution runtime in `~/.gemini/config/plugins/agystack/agystack-runtime.json` (or workspace `.agents/plugins/agystack/`).
+Configure model tiers in `~/.gemini/config/plugins/agystack-trim/agystack-models.md` and execution runtime in `~/.gemini/config/plugins/agystack-trim/agystack-runtime.json` (or workspace `.agents/plugins/agystack-trim/`).
 
 ## Prerequisites
 
@@ -17,7 +17,7 @@ Configure model tiers in `~/.gemini/config/plugins/agystack/agystack-models.md` 
 During setup, verify dependencies automatically via `--doctor`:
 
 ```bash
-python3 "$(find ~/.gemini/config/plugins/agystack .agents/plugins/agystack skills/setup-agystack -name "setup_runtime.py" 2>/dev/null | head -1)" --doctor
+python3 "$(find ~/.gemini/config/plugins/agystack-trim .agents/plugins/agystack-trim skills/setup-agystack -name "setup_runtime.py" 2>/dev/null | head -1)" --doctor
 ```
 
 ## Steps
@@ -36,7 +36,7 @@ When presenting the runtime choice to the user, explicitly explain the cost and 
 4. Reassure the user that daily tasks (pair programming, routine edits, bug fixes, refactoring, code reviews via `/interrogate`, and local subagents) ALWAYS run locally on their machine.
 
 If Cloud Run is selected:
-**CRITICAL INSTRUCTION FOR AI AGENT FOR PROVISIONING:** NEVER print manual bash commands with placeholders (like `<your-gcp-project-id>`) for the user to run. You MUST directly execute the setup commands yourself using `python3 "$(find ~/.gemini/config/plugins/agystack .agents/plugins/agystack skills/setup-agystack -name "setup_runtime.py" 2>/dev/null | head -1)"` right here in the chat environment.
+**CRITICAL INSTRUCTION FOR AI AGENT FOR PROVISIONING:** NEVER print manual bash commands with placeholders (like `<your-gcp-project-id>`) for the user to run. You MUST directly execute the setup commands yourself using `python3 "$(find ~/.gemini/config/plugins/agystack-trim .agents/plugins/agystack-trim skills/setup-agystack -name "setup_runtime.py" 2>/dev/null | head -1)"` right here in the chat environment.
 
 1. **Verify Quotas and Permissions:**
    - **Google AI Studio API Key:** If using `GEMINI_API_KEY`, verify that paid billing (Pay-as-you-go / Tier 1+) is enabled on the AI Studio project. Free-tier API keys (capped at 5 requests per minute) are strictly prohibited for swarms because parallel workers will hit immediate rate limits.
@@ -77,7 +77,7 @@ Enumerate the model tiers you can pass to `invoke_subagent` (local), `cloud_disp
 
 ### 3. Load current state
 
-If `~/.gemini/config/plugins/agystack/agystack-models.md` exists, read its current role assignments. Otherwise start from skill defaults.
+If `~/.gemini/config/plugins/agystack-trim/agystack-models.md` exists, read its current role assignments. Otherwise start from skill defaults.
 
 Present two presets to the user (or allow per-role customization):
 - **Preset 1: Universal Tiers (Default).** Uses universal tiers (`inherit`, `flash`, and `pro`) so sessions running Gemini 4 Hydrogen, Neon, Carbon, Orchestrator, or any active parent model work out of the box without hardcoded model assumptions.
@@ -91,7 +91,7 @@ Show every role with its model tier and confirm:
 
 ### 5. Write the model rule
 
-Write to `.agents/plugins/agystack/agystack-models.md` if installed workspace-locally, otherwise `~/.gemini/config/plugins/agystack/agystack-models.md`.
+Write to `.agents/plugins/agystack-trim/agystack-models.md` if installed workspace-locally, otherwise `~/.gemini/config/plugins/agystack-trim/agystack-models.md`.
 
 **Preset 1: Universal Tiers (Default):**
 

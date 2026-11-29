@@ -437,8 +437,8 @@ def check_hook_contract(hook_path=None, run_cmd_fn=None):
         paths = [
             Path("skills/poteto-mode/scripts/hooks/pre_tool_safety.py"),
             Path(__file__).resolve().parents[3] / "skills" / "poteto-mode" / "scripts" / "hooks" / "pre_tool_safety.py",
-            Path.home() / ".gemini" / "config" / "plugins" / "agystack" / "skills" / "poteto-mode" / "scripts" / "hooks" / "pre_tool_safety.py",
-            Path(".agents/plugins/agystack/skills/poteto-mode/scripts/hooks/pre_tool_safety.py"),
+            Path.home() / ".gemini" / "config" / "plugins" / "agystack-trim" / "skills" / "poteto-mode" / "scripts" / "hooks" / "pre_tool_safety.py",
+            Path(".agents/plugins/agystack-trim/skills/poteto-mode/scripts/hooks/pre_tool_safety.py"),
         ]
 
     target = None
@@ -582,15 +582,15 @@ def parse_model_config(config_path=None):
     else:
         paths = [
             # 1. Standard: Plugin root
-            Path.home() / ".gemini" / "config" / "plugins" / "agystack" / "agystack-models.md",
+            Path.home() / ".gemini" / "config" / "plugins" / "agystack-trim" / "agystack-models.md",
             Path(__file__).resolve().parents[3] / "agystack-models.md",
             Path("agystack-models.md"),
-            Path(".agents/plugins/agystack/agystack-models.md"),
+            Path(".agents/plugins/agystack-trim/agystack-models.md"),
             # 2. Legacy fallback: rules/ subdirectory
-            Path.home() / ".gemini" / "config" / "plugins" / "agystack" / "rules" / "agystack-models.md",
+            Path.home() / ".gemini" / "config" / "plugins" / "agystack-trim" / "rules" / "agystack-models.md",
             Path(__file__).resolve().parents[3] / "rules" / "agystack-models.md",
             Path("rules/agystack-models.md"),
-            Path(".agents/plugins/agystack/rules/agystack-models.md"),
+            Path(".agents/plugins/agystack-trim/rules/agystack-models.md"),
         ]
 
     target = None
@@ -933,7 +933,7 @@ def write_runtime_config(project_id, region, job_name, image_tag, auth_mode="ver
         config["secrets"] = secrets
 
     paths = target_paths or [
-        Path.home() / ".gemini" / "config" / "plugins" / "agystack" / "agystack-runtime.json"
+        Path.home() / ".gemini" / "config" / "plugins" / "agystack-trim" / "agystack-runtime.json"
     ]
 
     for p in paths:

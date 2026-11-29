@@ -35,8 +35,8 @@ def test_plugin_manifest_structure():
     assert manifest_path.exists(), "plugin.json does not exist"
 
     data = json.loads(manifest_path.read_text(encoding="utf-8"))
-    assert data.get("name") == "agystack"
-    assert data.get("displayName") == "agystack"
+    assert data.get("name") == "agystack-trim"
+    assert data.get("displayName") == "agystack-trim"
     assert "version" in data
     assert "description" in data
     assert len(data["description"]) > 10
@@ -90,7 +90,7 @@ def test_example_configs_and_hook_paths():
     hooks_example = json.loads((REPO_ROOT / "hooks.json.example").read_text(encoding="utf-8"))
     assert isinstance(hooks_example, dict)
 
-    prefix = "~/.gemini/config/plugins/agystack/"
+    prefix = "~/.gemini/config/plugins/agystack-trim/"
     referenced_scripts = []
     for hook_group in hooks_example.values():
         if not isinstance(hook_group, dict):

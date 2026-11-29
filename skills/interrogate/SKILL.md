@@ -13,7 +13,7 @@ Identify target files or the full branch diff from merge base through the workin
 
 ## Step 2. Dispatch Reviewers in Isolated Branches
 
-Launch all reviewers in a single turn via `invoke_subagent`. Never simulate reviewer personas in-context. Read `interrogate reviewers` from `~/.gemini/config/plugins/agystack/agystack-models.md` (or `.agents/plugins/agystack/agystack-models.md`), defaulting to `inherit`, `flash`, and `pro` (translating Gemini 4 effort-suffixed entries to `pro`, `inherit`, `flash`, falling back to `inherit` on single-tier accounts or HTTP 429).
+Launch all reviewers in a single turn via `invoke_subagent`. Never simulate reviewer personas in-context. Read `interrogate reviewers` from `~/.gemini/config/plugins/agystack-trim/agystack-models.md` (or `.agents/plugins/agystack-trim/agystack-models.md`), defaulting to `inherit`, `flash`, and `pro` (translating Gemini 4 effort-suffixed entries to `pro`, `inherit`, `flash`, falling back to `inherit` on single-tier accounts or HTTP 429).
 
 For each reviewer:
 - `TypeName`: `self` (or `research` for read-only design review)

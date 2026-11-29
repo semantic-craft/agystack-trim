@@ -26,7 +26,7 @@ Always operate on the most direct, authoritative surface for the task:
 | Worker iteration / message passing | `send_message` with `Recipient` and `Message` |
 | Parallel fan-out (Local N <= 8) | Multiple concurrent `invoke_subagent` calls in one turn (see Local fan-out) |
 | Deterministic scripted sweeps | Dynamic Workflows (`/run-workflow`, `run_workflow` with `parallel()` / `pipeline()`) |
-| Parallel fan-out (Cloud N > 8) | `python3 "$(find ~/.gemini/config/plugins/agystack .agents/plugins/agystack skills/cloud-swarm/scripts -name "cloud_dispatch.py" 2>/dev/null | head -1)" --manifest <manifest-json> --parallelism 16` |
+| Parallel fan-out (Cloud N > 8) | `python3 "$(find ~/.gemini/config/plugins/agystack-trim .agents/plugins/agystack-trim skills/cloud-swarm/scripts -name "cloud_dispatch.py" 2>/dev/null | head -1)" --manifest <manifest-json> --parallelism 16` |
 | Cloud container worker | `python skills/cloud-swarm/scripts/cloud_worker.py` entrypoint in Cloud Run |
 | `AskQuestion` | `ask_question` tool for interactive questions |
 | Background Wake / Scheduling | `schedule` tool (one-shot timer `DurationSeconds` or recurring `CronExpression`) |
@@ -74,7 +74,7 @@ For 8 or fewer independent parallel workers, verification lanes, or candidate ra
 
 ### Recipe
 
-1. **Batch Spawn:** Dispatch all workers as concurrent `invoke_subagent` calls in one turn with flat parameters `TypeName: "self"` (with `Read <path>/worker.md before anything else.` kickoff, or `TypeName: "research"` for read-only verification lanes), `Role: "Worker (<slice>)"`, `Workspace: "branch"`, and the model resolved from `swarm workers` in `~/.gemini/config/plugins/agystack/agystack-models.md` (default: `flash`).
+1. **Batch Spawn:** Dispatch all workers as concurrent `invoke_subagent` calls in one turn with flat parameters `TypeName: "self"` (with `Read <path>/worker.md before anything else.` kickoff, or `TypeName: "research"` for read-only verification lanes), `Role: "Worker (<slice>)"`, `Workspace: "branch"`, and the model resolved from `swarm workers` in `~/.gemini/config/plugins/agystack-trim/agystack-models.md` (default: `flash`).
 2. **Standalone Brief, SHAs, and Measurement Method:** Give each writing worker its own writable workspace (`Workspace: "branch"`). Every brief stands alone with goal, scope, exact slice or race arm, verification command, and report format (`PASS`, `ISSUES`, or `BLOCKED` with evidence). A worker proving a defect lists every provable issue, not only the first. When workers verify or measure commits, name the exact SHAs in each brief, and for measurements also name the method, including sample count, what one sample is, and execution order. Require every worker to echo both in its `send_message` result.
 3. **Mandatory Reporting Contract:** In each worker's prompt, provide `{PARENT_CONVERSATION_ID}` and mandate that upon completing work and verification, the worker MUST invoke `send_message` with `Recipient: "{PARENT_CONVERSATION_ID}"` and its findings and status.
 4. **Reactive Watchdog Protocol:**
@@ -109,7 +109,7 @@ When running massive swarms (N > 8) or when Cloud Run runtime is configured, agy
 
 ### Runtime Configuration (`agystack-runtime.json`)
 
-Saved at `~/.gemini/config/plugins/agystack/agystack-runtime.json` or `.agents/plugins/agystack/agystack-runtime.json`:
+Saved at `~/.gemini/config/plugins/agystack-trim/agystack-runtime.json` or `.agents/plugins/agystack-trim/agystack-runtime.json`:
 
 ```json
 {
@@ -237,7 +237,7 @@ If an account only has access to a single model tier (such as Gemini 4 Hydrogen)
 | Deep judgment, prose, architecture | `inherit` or `pro` (or `gemini-4-neon-xhigh`, `gemini-4-carbon-high`) |
 | Multi-model review panels | Diverse combination across `inherit`, `flash`, and `pro` (or Neon, Carbon, Hydrogen) |
 
-Read per-role overrides from `~/.gemini/config/plugins/agystack/agystack-models.md` (or `.agents/plugins/agystack/agystack-models.md`). If a line is missing, use the defaults above.
+Read per-role overrides from `~/.gemini/config/plugins/agystack-trim/agystack-models.md` (or `.agents/plugins/agystack-trim/agystack-models.md`). If a line is missing, use the defaults above.
 
 Keep panels diverse across available tiers (`inherit`, `flash`, `pro`). One subagent runs per list entry.
 
@@ -273,13 +273,13 @@ agystack skills (`/interrogate`, `/arena`, `/architect`, `/cloud-swarm`) build d
 
 | Artifact / Config | Antigravity Path |
 | --- | --- |
-| Role models configuration | `~/.gemini/config/plugins/agystack/agystack-models.md` |
-| Runtime execution config | `~/.gemini/config/plugins/agystack/agystack-runtime.json` |
+| Role models configuration | `~/.gemini/config/plugins/agystack-trim/agystack-models.md` |
+| Runtime execution config | `~/.gemini/config/plugins/agystack-trim/agystack-runtime.json` |
 | Agent conversation transcripts | `<appDataDir>/brain/<conversation-id>/.system_generated/logs/transcript.jsonl` (discovered across `~/.gemini/antigravity/brain/` and `~/.gemini/antigravity-ide/brain/`) |
 | Session artifacts | `<appDataDir>/brain/<conversation-id>/` |
 | Cloud worker scripts | `skills/cloud-swarm/scripts/` |
 | Project-local skills | `.agents/skills/` in the project, or this plugin's `skills/` |
-| User global skills | `~/.gemini/config/skills/` or `~/.gemini/config/plugins/agystack/skills/` |
+| User global skills | `~/.gemini/config/skills/` or `~/.gemini/config/plugins/agystack-trim/skills/` |
 
 ## Built-in subagent routing (1x standard quota)
 

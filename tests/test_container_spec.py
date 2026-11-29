@@ -29,7 +29,7 @@ class TestContainerSpec(unittest.TestCase):
             r"PYTHONUNBUFFERED=1",
             r"DEBIAN_FRONTEND=noninteractive",
             r"GEMINI_HOME=/home/worker/\.gemini",
-            r"AGYSTACK_PLUGIN_DIR=/home/worker/\.gemini/config/plugins/agystack",
+            r"AGYSTACK_PLUGIN_DIR=/home/worker/\.gemini/config/plugins/agystack-trim",
         ]
         for env_var in required_env_vars:
             self.assertTrue(
@@ -40,12 +40,12 @@ class TestContainerSpec(unittest.TestCase):
     def test_gemini_home_and_plugin_directory(self):
         self.assertIn("GEMINI_HOME=/home/worker/.gemini", self.dockerfile_content)
         self.assertIn(
-            "AGYSTACK_PLUGIN_DIR=/home/worker/.gemini/config/plugins/agystack",
+            "AGYSTACK_PLUGIN_DIR=/home/worker/.gemini/config/plugins/agystack-trim",
             self.dockerfile_content,
         )
         self.assertRegex(
             self.dockerfile_content,
-            r"mkdir\s+-p\s+.*\/home\/worker\/\.gemini\/config\/plugins\/agystack",
+            r"mkdir\s+-p\s+.*\/home\/worker\/\.gemini\/config\/plugins\/agystack-trim",
         )
         self.assertRegex(
             self.dockerfile_content,
@@ -107,11 +107,11 @@ class TestContainerSpec(unittest.TestCase):
     def test_plugin_skills_and_rules_copied(self):
         self.assertRegex(
             self.dockerfile_content,
-            r"COPY\s+skills\s+\/home\/worker\/\.gemini\/config\/plugins\/agystack\/skills",
+            r"COPY\s+skills\s+\/home\/worker\/\.gemini\/config\/plugins\/agystack-trim\/skills",
         )
         self.assertRegex(
             self.dockerfile_content,
-            r"COPY\s+rules\s+\/home\/worker\/\.gemini\/config\/plugins\/agystack\/rules",
+            r"COPY\s+rules\s+\/home\/worker\/\.gemini\/config\/plugins\/agystack-trim\/rules",
         )
         self.assertNotIn(
             "COPY agents",

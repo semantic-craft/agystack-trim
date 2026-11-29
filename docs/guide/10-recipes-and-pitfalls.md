@@ -217,7 +217,7 @@ Enforce the Coordinator Code Delegation Invariant deterministically. Antigravity
         "hooks": [
           {
             "type": "command",
-            "command": "python3 ~/.gemini/config/plugins/agystack/skills/poteto-mode/scripts/hooks/pre_tool_delegation.py",
+            "command": "python3 ~/.gemini/config/plugins/agystack-trim/skills/poteto-mode/scripts/hooks/pre_tool_delegation.py",
             "timeout": 5
           }
         ]

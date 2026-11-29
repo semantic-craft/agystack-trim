@@ -6,7 +6,7 @@ ENV PYTHONUNBUFFERED=1 \
     CARGO_HOME=/usr/local/cargo \
     PATH=/usr/local/cargo/bin:$PATH \
     GEMINI_HOME=/home/worker/.gemini \
-    AGYSTACK_PLUGIN_DIR=/home/worker/.gemini/config/plugins/agystack
+    AGYSTACK_PLUGIN_DIR=/home/worker/.gemini/config/plugins/agystack-trim
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     git \
@@ -43,10 +43,10 @@ COPY storage_uploader.py /app/storage_uploader.py
 COPY storage_messenger.py /app/storage_messenger.py
 COPY worker /app/worker
 
-COPY skills /home/worker/.gemini/config/plugins/agystack/skills
-COPY rules /home/worker/.gemini/config/plugins/agystack/rules
+COPY skills /home/worker/.gemini/config/plugins/agystack-trim/skills
+COPY rules /home/worker/.gemini/config/plugins/agystack-trim/rules
 
-RUN mkdir -p /workspace /home/worker/.gemini/config/plugins/agystack \
+RUN mkdir -p /workspace /home/worker/.gemini/config/plugins/agystack-trim \
     && chown -R worker:worker /workspace /app /home/worker
 
 USER worker

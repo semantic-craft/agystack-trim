@@ -306,7 +306,7 @@ class TestArchitectureRemediation(unittest.TestCase):
     def test_script_resolver_path_resolution_in_skill_md(self):
         skill_md = REPO_ROOT / "skills" / "cloud-swarm" / "SKILL.md"
         content = skill_md.read_text(encoding="utf-8")
-        resolver_pattern = 'find -L "$HOME/.gemini/config/plugins/agystack" ".agents/plugins/agystack" "skills/cloud-swarm/scripts" -name cloud_dispatch.py'
+        resolver_pattern = 'find -L "$HOME/.gemini/config/plugins/agystack-trim" ".agents/plugins/agystack-trim" "skills/cloud-swarm/scripts" -name cloud_dispatch.py'
         self.assertIn(resolver_pattern, content)
 
     def test_run_preflight_missing_gcs_bucket_fails_fast(self):

@@ -10,7 +10,7 @@ Answer the user's question about agystack, hand them a prompt they can send, and
 
 A message that asks for work, such as "use agystack to fix this bug", is not a help question. Read [`agystack`](../agystack/SKILL.md) or [`poteto-mode`](../poteto-mode/SKILL.md), execute the task under it, and note once that both stay active as sticky modes for the conversation.
 
-This file maps questions to the skills and guide pages that hold the answers. Those files own the details. Read the file you route to before quoting it, and trust it when it disagrees with this map. Give installed plugin users the public copy when they cannot open plugin internals, using `https://github.com/jtaroreh/agystack/blob/main/` followed by the repo-relative path.
+This file maps questions to the skills and guide pages that hold the answers. Those files own the details. Read the file you route to before quoting it, and trust it when it disagrees with this map. Give installed plugin users the public copy when they cannot open plugin internals, using `https://github.com/semantic-craft/agystack-trim/blob/main/` followed by the repo-relative path.
 
 ## Find out what they need
 
@@ -24,9 +24,9 @@ Infer the need from the message and the conversation. A named situation, such as
 
 Inspect the live Antigravity setup before answering, and mention state only when it changes the answer.
 
-- Read `agystack-models.md` at `~/.gemini/config/plugins/agystack/agystack-models.md`, `.agents/plugins/agystack/agystack-models.md`, or the plugin root to see configured role model tiers (`inherit`, `flash`, `pro`, `flash_lite`). Missing user overrides mean roles fall back to skill defaults.
-- Read `agystack-runtime.json` at `~/.gemini/config/plugins/agystack/agystack-runtime.json` or `.agents/plugins/agystack/agystack-runtime.json` when the question touches Cloud Run swarms.
-- Run the read-only doctor check when diagnosing setup or prerequisites, using `python3 skills/setup-agystack/scripts/setup_runtime.py --doctor` or dynamic discovery across `~/.gemini/config/plugins/agystack` and `.agents/plugins/agystack`. It checks `bun`, `gh`, `gt`, `gcloud`, `agystack-models.md`, the safety hook contract, the brain artifact directory, and legacy `skills/swarm/` collisions.
+- Read `agystack-models.md` at `~/.gemini/config/plugins/agystack-trim/agystack-models.md`, `.agents/plugins/agystack-trim/agystack-models.md`, or the plugin root to see configured role model tiers (`inherit`, `flash`, `pro`, `flash_lite`). Missing user overrides mean roles fall back to skill defaults.
+- Read `agystack-runtime.json` at `~/.gemini/config/plugins/agystack-trim/agystack-runtime.json` or `.agents/plugins/agystack-trim/agystack-runtime.json` when the question touches Cloud Run swarms.
+- Run the read-only doctor check when diagnosing setup or prerequisites, using `python3 skills/setup-agystack/scripts/setup_runtime.py --doctor` or dynamic discovery across `~/.gemini/config/plugins/agystack-trim` and `.agents/plugins/agystack-trim`. It checks `bun`, `gh`, `gt`, `gcloud`, `agystack-models.md`, the safety hook contract, the brain artifact directory, and legacy `skills/swarm/` collisions.
 - Check [`hooks.json.example`](../../hooks.json.example) against `.agents/hooks.json` or `~/.gemini/config/hooks.json` when the question touches automatic formatting, command safety, or coordinator delegation guards.
 - Check `.agents/skills/verify-*` in the workspace when the question involves proving app behavior (`/create-verification-skill` or `/maintain-verification-skill`) or formal properties (`/create-formal-verification-skill` or `/maintain-formal-verification-skill`). When a formal verification skill exists and covered code changed past its recorded sync-commit SHA, mention `/maintain-formal-verification-skill` if the question touches that code.
 
@@ -37,7 +37,7 @@ When custom model roles are missing and it matters (new user, setup or cost ques
 
 ## Get set up
 
-1. Install agystack with `agy plugin install agystack`, through **Customizations > Marketplace** in the Antigravity UI, or by cloning into `~/.gemini/config/plugins/agystack` (global) or `.agents/plugins/agystack` (workspace-local).
+1. Install agystack with `agy plugin install agystack-trim`, through **Customizations > Marketplace** in the Antigravity UI, or by cloning into `~/.gemini/config/plugins/agystack-trim` (global) or `.agents/plugins/agystack-trim` (workspace-local).
 2. Run [`/setup-agystack`](../setup-agystack/SKILL.md). It runs `setup_runtime.py --doctor`, explains local subagents versus on-demand Cloud Run swarms, maps model tiers per role in `agystack-models.md` (and writes `agystack-runtime.json` when Cloud Run is selected), and offers `/create-verification-skill` or `/create-formal-verification-skill` when missing.
 3. Optionally enable lifecycle hooks by copying [`hooks.json.example`](../../hooks.json.example) to `.agents/hooks.json` or `~/.gemini/config/hooks.json`.
 4. Start a real task with `/agystack` or `/poteto-mode`, a goal, and a check that can pass or fail.

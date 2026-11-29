@@ -25,8 +25,8 @@ except ImportError:
 def find_runtime_config() -> Optional[Dict[str, Any]]:
     paths_to_check = [
         Path("agystack-runtime.json"),
-        Path(".agents/plugins/agystack/agystack-runtime.json"),
-        Path(os.path.expanduser("~/.gemini/config/plugins/agystack/agystack-runtime.json")),
+        Path(".agents/plugins/agystack-trim/agystack-runtime.json"),
+        Path(os.path.expanduser("~/.gemini/config/plugins/agystack-trim/agystack-runtime.json")),
     ]
     for path in paths_to_check:
         if path.is_file():

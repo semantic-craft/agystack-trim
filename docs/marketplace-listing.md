@@ -1,21 +1,21 @@
-# agystack Marketplace Listing
+# agystack-trim Marketplace Listing
 
 This document defines the official catalog metadata, presentation copy, and developer guidance for the Antigravity Plugins Marketplace.
 
 ## Marketplace Card Overview
 
-- **Plugin Name:** `agystack`
-- **Display Name:** `agystack`
-- **Version:** `0.16.0`
+- **Plugin Name:** `agystack-trim`
+- **Display Name:** `agystack-trim`
+- **Version:** `0.17.0`
 - **Category:** Developer Tools / Agentic Engineering
-- **Author:** Joel Taroreh
-- **Repository:** https://github.com/jtaroreh/agystack
+- **Upstream Author:** Joel Taroreh (`jtaroreh/agystack`, built on Lauren Tan's `pstack`)
+- **Repository:** https://github.com/semantic-craft/agystack-trim
 - **License:** MIT
 - **Logo:** `assets/logo.png` (512x512 PNG from upstream pstack)
 
 ## Description
 
-Rigorous agentic engineering framework for Google Antigravity: poteto-mode, playbooks, isolated subagents, adversarial reviews, and cloud swarms. Spinoff of poteto's pstack.
+1x quota-saving fork of Joel Taroreh's agystack (built on Lauren Tan's pstack) for Google Antigravity: poteto-mode, playbooks, built-in 1x subagents, adversarial reviews, and cloud swarms.
 
 ## Suggested Prompts
 
@@ -36,17 +36,17 @@ Rigorous agentic engineering framework for Google Antigravity: poteto-mode, play
 
 ### Via Antigravity CLI
 ```bash
-agy plugin install agystack
+agy plugin install agystack-trim
 ```
 
 ### Via Antigravity App
 1. Open the left sidebar and navigate to **Customizations**.
 2. Select the **Marketplace** tab.
-3. Search for `agystack` and click **Install**.
+3. Search for `agystack-trim` and click **Install**.
 
 ### Via Agent Prompt
 ```text
-install this antigravity plugin for me: https://github.com/jtaroreh/agystack
+install this antigravity plugin for me: https://github.com/semantic-craft/agystack-trim
 ```
 
 ## Validation & Verification

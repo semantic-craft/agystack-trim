@@ -21,7 +21,7 @@ Open a todolist with one entry per phase before launching anything.
 1. State the done predicate and the deliverable artifact or report.
 2. Choose the shape: partition into slices, race N workers on identical briefs, or mix both. For a race, declare `first pass`, `rank all`, or `best-of`.
 3. Set N. N is total workers.
-4. Pick worker model from `swarm workers` in `~/.gemini/config/plugins/agystack/agystack-models.md` (default: `flash`).
+4. Pick worker model from `swarm workers` in `~/.gemini/config/plugins/agystack-trim/agystack-models.md` (default: `flash`).
 5. Execution routing:
    - For 8 or fewer workers (and unless `agystack-runtime.json` specifies `"runtime": "cloud-run"`), use local `invoke_subagent` fan-out (see `skills/poteto-mode/references/antigravity-tools.md`).
    - For more than 8 workers or when `agystack-runtime.json` specifies `"runtime": "cloud-run"`, use Cloud Run dispatch.
@@ -71,14 +71,14 @@ Before launching cloud swarms, match the model to the project's Model Garden ena
 2. **Execute Active Pre-Flight Check:**
    Run active pre-flight validation to ensure credentials, git remotes, model endpoints, and GCS buckets are reachable before spinning up compute:
    ```bash
-   python3 "${AGYSTACK_DISPATCH_SCRIPT:-$(find -L "$HOME/.gemini/config/plugins/agystack" ".agents/plugins/agystack" "skills/cloud-swarm/scripts" -name cloud_dispatch.py 2>/dev/null | head -n 1)}" --preflight --gcs-bucket <bucket> --model gemini-3.8-flash --vertex
+   python3 "${AGYSTACK_DISPATCH_SCRIPT:-$(find -L "$HOME/.gemini/config/plugins/agystack-trim" ".agents/plugins/agystack-trim" "skills/cloud-swarm/scripts" -name cloud_dispatch.py 2>/dev/null | head -n 1)}" --preflight --gcs-bucket <bucket> --model gemini-3.8-flash --vertex
    ```
    (Pre-flight runs automatically by default during dispatch unless `--no-preflight` is specified.)
 
 3. **Launch the Swarm & Stream Real-Time Milestones:**
    Launch cloud dispatch CLI with unbuffered streaming and fail-fast candidate evaluation:
    ```bash
-   python3 "${AGYSTACK_DISPATCH_SCRIPT:-$(find -L "$HOME/.gemini/config/plugins/agystack" ".agents/plugins/agystack" "skills/cloud-swarm/scripts" -name cloud_dispatch.py 2>/dev/null | head -n 1)}" \
+   python3 "${AGYSTACK_DISPATCH_SCRIPT:-$(find -L "$HOME/.gemini/config/plugins/agystack-trim" ".agents/plugins/agystack-trim" "skills/cloud-swarm/scripts" -name cloud_dispatch.py 2>/dev/null | head -n 1)}" \
      --manifest <manifest-path> \
      --tasks <N> \
      --gcs-bucket <bucket> \
@@ -91,18 +91,18 @@ Before launching cloud swarms, match the model to the project's Model Garden ena
    When coordinating asynchronously, pass `--no-wait` to `cloud_dispatch.py` to prevent blocking the agent turn:
    ```bash
    # Dispatch asynchronously and return execution handle immediately
-   python3 "${AGYSTACK_DISPATCH_SCRIPT:-$(find -L "$HOME/.gemini/config/plugins/agystack" ".agents/plugins/agystack" "skills/cloud-swarm/scripts" -name cloud_dispatch.py 2>/dev/null | head -n 1)}" \
+   python3 "${AGYSTACK_DISPATCH_SCRIPT:-$(find -L "$HOME/.gemini/config/plugins/agystack-trim" ".agents/plugins/agystack-trim" "skills/cloud-swarm/scripts" -name cloud_dispatch.py 2>/dev/null | head -n 1)}" \
      --manifest <manifest-path> \
      --tasks <N> \
      --gcs-bucket <bucket> \
      --no-wait
 
    # Harvest and rank candidate patches from an existing session without launching compute
-   python3 "${AGYSTACK_DISPATCH_SCRIPT:-$(find -L "$HOME/.gemini/config/plugins/agystack" ".agents/plugins/agystack" "skills/cloud-swarm/scripts" -name cloud_dispatch.py 2>/dev/null | head -n 1)}" \
+   python3 "${AGYSTACK_DISPATCH_SCRIPT:-$(find -L "$HOME/.gemini/config/plugins/agystack-trim" ".agents/plugins/agystack-trim" "skills/cloud-swarm/scripts" -name cloud_dispatch.py 2>/dev/null | head -n 1)}" \
      --harvest-session <session_id> --gcs-bucket <bucket> --baseline-score <float>
 
    # Attach to a running execution to stream milestones and harvest upon completion
-   python3 "${AGYSTACK_DISPATCH_SCRIPT:-$(find -L "$HOME/.gemini/config/plugins/agystack" ".agents/plugins/agystack" "skills/cloud-swarm/scripts" -name cloud_dispatch.py 2>/dev/null | head -n 1)}" \
+   python3 "${AGYSTACK_DISPATCH_SCRIPT:-$(find -L "$HOME/.gemini/config/plugins/agystack-trim" ".agents/plugins/agystack-trim" "skills/cloud-swarm/scripts" -name cloud_dispatch.py 2>/dev/null | head -n 1)}" \
      --wait-execution <execution_name> --session <session_id> --gcs-bucket <bucket>
    ```
    The dispatcher automatically executes pre-flight checks, retrieves `GH_TOKEN` via `gh auth token`, executes the Cloud Run Job, streams real-time unbuffered `[MILESTONE]` execution progress directly to stdout as events occur, and aggregates final candidate patches into a ranked summary report. Dispatchers and coordinators must never block passively on buffered command execution.

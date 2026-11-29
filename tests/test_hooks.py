@@ -920,8 +920,8 @@ class TestPreToolDelegationHook(unittest.TestCase):
     def test_subagent_transcript_bypass(self):
         large_code = "\n".join(f"var_{i} = {i}" for i in range(220))
         kickoff_prompts = [
-            "Read /Users/dev/.gemini/config/plugins/agystack/skills/poteto-mode/worker.md before anything else.\nTask is to write code.",
-            "Read /Users/dev/.gemini/config/plugins/agystack/skills/no-comments/references/comment-sicko.md first.\nAudit diff.",
+            "Read /Users/dev/.gemini/config/plugins/agystack-trim/skills/poteto-mode/worker.md before anything else.\nTask is to write code.",
+            "Read /Users/dev/.gemini/config/plugins/agystack-trim/skills/no-comments/references/comment-sicko.md first.\nAudit diff.",
             "Arena Cross-Judge: score candidates against rubric.",
             "Adversarial Reviewer: challenge diff with proof.",
             "poteto-agent, surgical code implementation delegate.\nTask is to write code.",

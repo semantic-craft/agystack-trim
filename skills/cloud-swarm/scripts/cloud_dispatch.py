@@ -63,8 +63,8 @@ DEEPSEEK_CANONICAL_ALIASES = {
 def find_runtime_config() -> Optional[Dict[str, Any]]:
     paths_to_check = [
         Path("agystack-runtime.json"),
-        Path(".agents/plugins/agystack/agystack-runtime.json"),
-        Path(os.path.expanduser("~/.gemini/config/plugins/agystack/agystack-runtime.json")),
+        Path(".agents/plugins/agystack-trim/agystack-runtime.json"),
+        Path(os.path.expanduser("~/.gemini/config/plugins/agystack-trim/agystack-runtime.json")),
     ]
     for path in paths_to_check:
         if path.is_file():
@@ -1105,14 +1105,14 @@ def resolve_swarm_model(
         role_model = None
         paths_to_check = [
             agystack_models_path,
-            Path(os.path.expanduser("~/.gemini/config/plugins/agystack/agystack-models.md")),
+            Path(os.path.expanduser("~/.gemini/config/plugins/agystack-trim/agystack-models.md")),
             Path(__file__).resolve().parents[3] / "agystack-models.md",
             Path("agystack-models.md"),
-            Path(".agents/plugins/agystack/agystack-models.md"),
-            Path(os.path.expanduser("~/.gemini/config/plugins/agystack/rules/agystack-models.md")),
+            Path(".agents/plugins/agystack-trim/agystack-models.md"),
+            Path(os.path.expanduser("~/.gemini/config/plugins/agystack-trim/rules/agystack-models.md")),
             Path(__file__).resolve().parents[3] / "rules" / "agystack-models.md",
             Path("rules/agystack-models.md"),
-            Path(".agents/plugins/agystack/rules/agystack-models.md"),
+            Path(".agents/plugins/agystack-trim/rules/agystack-models.md"),
         ]
         for p in paths_to_check:
             if p and p.is_file():

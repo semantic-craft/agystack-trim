@@ -16,29 +16,29 @@ You can install agystack from the official Antigravity Marketplace or directly v
 
 From the Antigravity CLI:
 ```bash
-agy plugin install agystack
+agy plugin install agystack-trim
 ```
 
 Or via the Antigravity App UI:
 1. Open the left sidebar and select **Customizations**.
 2. Switch to the **Marketplace** tab.
-3. Search for `agystack` and click **Install**.
+3. Search for `agystack-trim` and click **Install**.
 
 ### Option 2: Ask the agent
 
 In your agent chat session:
 ```text
-install this antigravity plugin for me: https://github.com/jtaroreh/agystack
+install this antigravity plugin for me: https://github.com/semantic-craft/agystack-trim
 ```
 
 ### Option 3: Direct git clone
 
 ```bash
 # Global installation (recommended - applies across all projects)
-git clone https://github.com/jtaroreh/agystack ~/.gemini/config/plugins/agystack
+git clone https://github.com/semantic-craft/agystack-trim ~/.gemini/config/plugins/agystack-trim
 
 # Workspace-only installation (applies to current project)
-git clone https://github.com/jtaroreh/agystack .agents/plugins/agystack
+git clone https://github.com/semantic-craft/agystack-trim .agents/plugins/agystack-trim
 ```
 Restart Antigravity or start a new chat so it discovers the plugin.
 
@@ -50,7 +50,7 @@ Run:
 /setup-agystack
 ```
 
-[`/setup-agystack`](../../skills/setup-agystack/SKILL.md) detects the models you have access to, shows you each role (code delegates, judgment, the review panels), and asks what you want. It offers both the **Universal Tiers** default (`inherit`, `flash`, `pro`, working with `Gemini 4 Hydrogen`, `Gemini 4 Neon`, `Gemini 4 Carbon`, `Orchestrator`, and any active parent session model) and the **Gemini 4 Effort-Balanced** preset (`gemini-4-neon`, `gemini-4-carbon`, `gemini-4-hydrogen` with `-low`, `-medium`, `-high`, `-xhigh` effort suffixes, which translate automatically across `invoke_subagent`, `/cloud-swarm`, and native `swarm`; legacy `gemini-4-argon` and `gemini-3.8-flash` aliases remain normalized until their November 30, 2026 removal). Answer the questions. It writes `~/.gemini/config/plugins/agystack/agystack-models.md`, a configuration file every agystack skill reads.
+[`/setup-agystack`](../../skills/setup-agystack/SKILL.md) detects the models you have access to, shows you each role (code delegates, judgment, the review panels), and asks what you want. It offers both the **Universal Tiers** default (`inherit`, `flash`, `pro`, working with `Gemini 4 Hydrogen`, `Gemini 4 Neon`, `Gemini 4 Carbon`, `Orchestrator`, and any active parent session model) and the **Gemini 4 Effort-Balanced** preset (`gemini-4-neon`, `gemini-4-carbon`, `gemini-4-hydrogen` with `-low`, `-medium`, `-high`, `-xhigh` effort suffixes, which translate automatically across `invoke_subagent`, `/cloud-swarm`, and native `swarm`; legacy `gemini-4-argon` and `gemini-3.8-flash` aliases remain normalized until their November 30, 2026 removal). Answer the questions. It writes `~/.gemini/config/plugins/agystack-trim/agystack-models.md`, a configuration file every agystack skill reads.
 
 You only override what you care about. A role with no line in the rule keeps the skill's default. To restore a default later, delete that role's line, or just run `/setup-agystack` again.
 
